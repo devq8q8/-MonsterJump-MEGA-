@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-<title>Sky Jump Monsters</title>
+<title>Infinity Sky</title>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
 <style>
 * { margin:0; padding:0; box-sizing:border-box; }
@@ -33,8 +33,8 @@ h1,h2,h3,.gt { font-family:'Fredoka One',cursive; }
 @keyframes confetti-fall { 0%{transform:translateY(-20px) rotate(0);opacity:1} 100%{transform:translateY(100vh) rotate(720deg);opacity:0} }
 .float { animation:float 3s ease-in-out infinite; }
 .bounce-slow { animation:bounce-slow 2s infinite; }
-#app { position:fixed; inset:0; max-width:480px; margin:0 auto; display:flex; flex-direction:column; height:100dvh; }
-.screen { display:none; flex-direction:column; height:100%; }
+#gw { position:fixed; inset:0; width:100vw; height:100vh; max-width:480px; margin:0 auto; display:flex; flex-direction:column; background:#000; overflow:hidden; }
+.screen { display:none; flex-direction:column; height:100%; width:100%; position:relative; }
 .screen.active { display:flex; }
 .scroll-content { flex:1; overflow-y:auto; padding:0 12px 24px; }
 .menu-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; width:100%; }
@@ -54,7 +54,7 @@ canvas { position:absolute; inset:0; width:100%; height:100%; }
 </style>
 </head>
 <body>
-<div id="app">
+<div id="gw">
   <!-- NOTIFICATION -->
   <div id="notif" class="notif" style="display:none"></div>
 
@@ -68,8 +68,8 @@ canvas { position:absolute; inset:0; width:100%; height:100%; }
       <div class="heart-badge"><span>❤️</span><span id="home-hearts">5</span></div>
     </div>
     <div class="float" style="text-align:center;">
-      <h1 class="gt text-shadow" style="font-size:2.5rem;color:#E67E22;">SKY JUMP</h1>
-      <h2 class="gt text-shadow" style="font-size:1.8rem;color:#E74C3C;">MONSTERS</h2>
+      <h1 class="gt text-shadow" style="font-size:2.5rem;color:#E67E22;">INFINITY</h1>
+      <h2 class="gt text-shadow" style="font-size:1.8rem;color:#E74C3C;">SKY</h2>
       <div style="font-size:13px;font-weight:800;color:#666;margin-top:8px;">المستوى <span id="home-level">1</span></div>
       <div style="width:120px;margin:6px auto 0;"><div class="progress-bar"><div class="progress-fill" id="home-xp-bar" style="width:0%"></div></div></div>
     </div>
@@ -82,6 +82,8 @@ canvas { position:absolute; inset:0; width:100%; height:100%; }
       <button class="card menu-item btn" onclick="showScreen('daily')"><span>🎁</span><span>المهام</span></button>
       <button class="card menu-item btn" onclick="showScreen('lucky')"><span>🎰</span><span>صندوق الحظ</span></button>
       <button class="card menu-item btn" onclick="showScreen('settings')"><span>⚙️</span><span>الإعدادات</span></button>
+      <button class="card menu-item btn" onclick="showScreen('multiplayer')"><span>🌐</span><span>أونلاين</span></button>
+      <button class="card menu-item btn" onclick="showScreen('social')"><span>👤</span><span>حسابي</span></button>
     </div>
     <div style="text-align:center;font-size:13px;font-weight:800;color:#666;">🏅 أعلى نتيجة: <span id="home-highscore">0</span></div>
   </div>
@@ -123,7 +125,16 @@ canvas { position:absolute; inset:0; width:100%; height:100%; }
     <div class="topbar">
       <button class="btn" style="background:rgba(255,255,255,0.8);padding:8px 14px;font-size:1.1rem;" onclick="showScreen('home')">←</button>
       <h2 class="gt text-shadow" style="font-size:1.3rem;color:#fff;">🛒 المتجر</h2>
-      <div class="coin-badge"><span>🪙</span><span id="store-coins">0</span></div>
+      <div style="display:flex;flex-direction:column;gap:4px;">
+        <div class="coin-badge"><span>🪙</span><span id="store-coins">0</span></div>
+        <div class="coin-badge" style="background:rgba(52,152,219,0.9);color:#fff;"><span>💎</span><span id="store-gems">0</span></div>
+      </div>
+    </div>
+    <div style="display:flex;gap:4px;padding:0 12px 8px;overflow-x:auto;">
+       <button class="btn btn-blue" style="padding:6px 12px;font-size:12px;flex-shrink:0;" onclick="renderStore('items')">⚡ القدرات</button>
+       <button class="btn btn-blue" style="padding:6px 12px;font-size:12px;flex-shrink:0;" onclick="renderStore('pets')">🐾 الحيوانات</button>
+       <button class="btn btn-blue" style="padding:6px 12px;font-size:12px;flex-shrink:0;" onclick="renderStore('weapons')">⚔️ الأسلحة</button>
+       <button class="btn btn-blue" style="padding:6px 12px;font-size:12px;flex-shrink:0;" onclick="renderStore('coins')">💰 العملات</button>
     </div>
     <div class="scroll-content" id="store-content"></div>
   </div>
@@ -145,6 +156,10 @@ canvas { position:absolute; inset:0; width:100%; height:100%; }
       <h2 class="gt text-shadow" style="font-size:1.3rem;color:#fff;">🏆 المتصدرين</h2>
       <div class="coin-badge"><span>🪙</span><span id="lb-coins">0</span></div>
     </div>
+    <div style="display:flex;gap:4px;padding:0 12px 8px;">
+       <button class="btn btn-blue" style="padding:6px 12px;font-size:12px;" onclick="renderLeaderboard()">🏆 الترتيب</button>
+       <button class="btn btn-blue" style="padding:6px 12px;font-size:12px;" onclick="renderAchievements()">🏅 الإنجازات</button>
+    </div>
     <div class="scroll-content" id="lb-content"></div>
   </div>
 
@@ -162,15 +177,57 @@ canvas { position:absolute; inset:0; width:100%; height:100%; }
   <div id="screen-lucky" class="screen sky-bg">
     <div class="topbar">
       <button class="btn" style="background:rgba(255,255,255,0.8);padding:8px 14px;font-size:1.1rem;" onclick="showScreen('home')">←</button>
-      <h2 class="gt text-shadow" style="font-size:1.3rem;color:#fff;">🎰 صندوق الحظ</h2>
-      <div class="coin-badge"><span>🪙</span><span id="lucky-coins">0</span></div>
+      <h2 class="gt text-shadow" style="font-size:1.3rem;color:#fff;">🎰 الصناديق</h2>
+      <div style="display:flex;flex-direction:column;gap:4px;">
+        <div class="coin-badge"><span>🪙</span><span id="lucky-coins">0</span></div>
+        <div class="coin-badge" style="background:rgba(52,152,219,0.9);color:#fff;"><span>💎</span><span id="lucky-gems">0</span></div>
+      </div>
     </div>
-    <div class="scroll-content" style="display:flex;flex-direction:column;align-items:center;gap:24px;padding-top:40px;">
-      <div class="bounce-slow" style="font-size:4rem;">🎁</div>
-      <p style="font-weight:800;text-align:center;">افتح الصندوق واحصل على مكافأة عشوائية!</p>
-      <p style="font-size:14px;color:#888;">التكلفة: 🪙 50</p>
-      <button class="btn btn-gold" style="font-size:1.3rem;padding:16px 32px;" onclick="openLuckyBox()">🎰 افتح الصندوق</button>
+    <div class="scroll-content" style="padding-top:20px;">
+      <div class="card" style="text-align:center;margin-bottom:12px;">
+         <div style="font-size:3rem;">📦</div>
+         <p style="font-weight:800;">صندوق عادي</p>
+         <button class="btn btn-gold" style="padding:8px 20px;margin-top:8px;" onclick="openLuckyBox('common')">🪙 100</button>
+      </div>
+      <div class="card" style="text-align:center;margin-bottom:12px;">
+         <div style="font-size:3rem;">🎁</div>
+         <p style="font-weight:800;color:#E67E22;">صندوق نادر</p>
+         <button class="btn btn-gold" style="padding:8px 20px;margin-top:8px;" onclick="openLuckyBox('rare')">🪙 500</button>
+      </div>
+      <div class="card" style="text-align:center;margin-bottom:12px;">
+         <div style="font-size:3rem;">💎</div>
+         <p style="font-weight:800;color:#9B59B6;">صندوق أسطوري</p>
+         <button class="btn btn-gold" style="padding:8px 20px;margin-top:8px;" onclick="openLuckyBox('legendary')">💎 20</button>
+      </div>
       <div id="lucky-reward" style="display:none;" class="card" style="text-align:center;"></div>
+    </div>
+  </div>
+
+  <!-- MULTIPLAYER -->
+  <div id="screen-multiplayer" class="screen sky-bg">
+    <div class="topbar">
+      <button class="btn" style="background:rgba(255,255,255,0.8);padding:8px 14px;font-size:1.1rem;" onclick="showScreen('home')">←</button>
+      <h2 class="gt text-shadow" style="font-size:1.3rem;color:#fff;">🌐 أونلاين</h2>
+      <div></div>
+    </div>
+    <div class="scroll-content" style="display:flex;flex-direction:column;gap:12px;padding-top:20px;">
+       <button class="card btn" onclick="notify('قريباً: PvP مباشر')">⚔️ مباراة 1 ضد 1</button>
+       <button class="card btn" onclick="notify('قريباً: 2 ضد 2')">👥 فريق 2 ضد 2</button>
+       <button class="card btn" onclick="notify('قريباً: غرف خاصة')">🔒 غرف خاصة</button>
+    </div>
+  </div>
+
+  <!-- SOCIAL/ACCOUNT -->
+  <div id="screen-social" class="screen sky-bg">
+    <div class="topbar">
+      <button class="btn" style="background:rgba(255,255,255,0.8);padding:8px 14px;font-size:1.1rem;" onclick="showScreen('home')">←</button>
+      <h2 class="gt text-shadow" style="font-size:1.3rem;color:#fff;">👤 الحساب</h2>
+      <div></div>
+    </div>
+    <div class="scroll-content" style="display:flex;flex-direction:column;gap:12px;padding-top:20px;">
+       <button class="card btn" style="background:#4285F4;color:#fff;" onclick="notify('قريباً: تسجيل دخول Google')">G تسجيل دخول Google</button>
+       <button class="card btn" style="background:#000;color:#fff;" onclick="notify('قريباً: تسجيل دخول Apple')"> تسجيل دخول Apple</button>
+       <button class="card btn" style="background:#27AE60;color:#fff;" onclick="notify('تم تفعيل الحفظ السحابي')">☁️ الحفظ السحابي</button>
     </div>
   </div>
 
@@ -188,12 +245,18 @@ canvas { position:absolute; inset:0; width:100%; height:100%; }
 <script>
 // ====== GAME STATE ======
 const DEFAULT_CHARACTERS = [
-  {id:'basic',name:'المغامر الأزرق',price:0,bodyColor:'#4A90D9',eyeColor:'#333',unlocked:true,jumpEffect:'normal'},
-  {id:'red_monster',name:'الوحش الأحمر',price:200,bodyColor:'#E74C3C',eyeColor:'#FFF',unlocked:false,jumpEffect:'fire'},
-  {id:'ninja',name:'النينجا',price:500,bodyColor:'#2C3E50',eyeColor:'#E74C3C',unlocked:false,jumpEffect:'smoke'},
-  {id:'robot',name:'الروبوت',price:800,bodyColor:'#BDC3C7',eyeColor:'#3498DB',unlocked:false,jumpEffect:'spark'},
-  {id:'dragon',name:'التنين الصغير',price:1500,bodyColor:'#27AE60',eyeColor:'#F39C12',unlocked:false,jumpEffect:'flame'},
-  {id:'golden',name:'البطل الذهبي',price:3000,bodyColor:'#F1C40F',eyeColor:'#E67E22',unlocked:false,jumpEffect:'sparkle'},
+  {id:'basic',name:'المغامر الأزرق',price:0,rarity:'Normal',bodyColor:'#4A90D9',eyeColor:'#333',unlocked:true,ability:'none'},
+  {id:'ninja',name:'النينجا 🥷',price:500,rarity:'Normal',bodyColor:'#2C3E50',eyeColor:'#E74C3C',unlocked:false,ability:'speed'},
+  {id:'robot',name:'الروبوت 🤖',price:800,rarity:'Normal',bodyColor:'#BDC3C7',eyeColor:'#3498DB',unlocked:false,ability:'shield'},
+  {id:'samurai',name:'ساموراي ⚔️',price:1000,rarity:'Normal',bodyColor:'#C0392B',eyeColor:'#F1C40F',unlocked:false,ability:'slash'},
+  {id:'wizard',name:'ساحر 🧙',price:1200,rarity:'Normal',bodyColor:'#8E44AD',eyeColor:'#FFF',unlocked:false,ability:'teleport'},
+  {id:'dragon',name:'تنين 🐉',price:2500,rarity:'Rare',bodyColor:'#27AE60',eyeColor:'#F39C12',unlocked:false,ability:'fly'},
+  {id:'angel',name:'ملاك 😇',price:3000,rarity:'Rare',bodyColor:'#F1C40F',eyeColor:'#FFF',unlocked:false,ability:'revive'},
+  {id:'devil',name:'شيطان 😈',price:3500,rarity:'Rare',bodyColor:'#E74C3C',eyeColor:'#000',unlocked:false,ability:'fire'},
+  {id:'dark_king',name:'ملك الظلام 👑',price:5000,rarity:'Rare',bodyColor:'#2C3E50',eyeColor:'#8E44AD',unlocked:false,ability:'shadow'},
+  {id:'galaxy_hero',name:'Galaxy Hero 🌌',price:50,rarity:'Legendary',currency:'gems',bodyColor:'#3498DB',eyeColor:'#FFF',unlocked:false,ability:'gravity'},
+  {id:'cyber_king',name:'Cyber King ⚡',price:75,rarity:'Legendary',currency:'gems',bodyColor:'#F1C40F',eyeColor:'#3498DB',unlocked:false,ability:'lightning'},
+  {id:'shadow_reaper',name:'Shadow Reaper ☠️',price:100,rarity:'Legendary',currency:'gems',bodyColor:'#000',eyeColor:'#E74C3C',unlocked:false,ability:'death'},
 ];
 const DEFAULT_POWERUPS = [
   {id:'jump_boost',name:'قفزة عالية',desc:'قفز أعلى بمرتين',price:100,icon:'🚀',owned:0},
@@ -203,9 +266,38 @@ const DEFAULT_POWERUPS = [
 ];
 const DEFAULT_TASKS = [
   {id:'play3',desc:'العب 3 مرات',reward:50,target:3,progress:0,completed:false},
-  {id:'collect20',desc:'اجمع 20 عملة',reward:30,target:20,progress:0,completed:false},
-  {id:'beat_record',desc:'اكسر رقمك القياسي',reward:100,target:1,progress:0,completed:false},
+  {id:'kill10',desc:'اقتل 10 أعداء',reward:40,target:10,progress:0,completed:false},
+  {id:'collect50',desc:'اجمع 50 عملة',reward:60,target:50,progress:0,completed:false},
 ];
+const DEFAULT_ACHIEVEMENTS = [
+  {id:'score1000',name:'الوصول إلى 1000 نقطة',target:1000,type:'score',reward:100,completed:false},
+  {id:'kill500',name:'قتل 500 عدو',target:500,type:'kills',reward:200,completed:false},
+  {id:'coins10000',name:'جمع 10000 قطعة نقدية',target:10000,type:'coins',reward:500,completed:false},
+  {id:'unlock_all',name:'فتح جميع الشخصيات',target:12,type:'unlocks',reward:1000,completed:false},
+];
+const DEFAULT_PETS = [
+  {id:'dragon',name:'تنين صغير 🐉',desc:'ضرر أكبر (سحق الأعداء أسهل)',price:10,currency:'gems',unlocked:false},
+  {id:'cat',name:'قطة سحرية 🐱',desc:'جمع العملات من مسافة بعيدة',price:5000,currency:'coins',unlocked:false},
+  {id:'bird',name:'طائر سريع 🐦',desc:'سرعة حركة أكبر',price:3000,currency:'coins',unlocked:false},
+  {id:'robot_pet',name:'روبوت 🤖',desc:'درع تلقائي كل 30 ثانية',price:15,currency:'gems',unlocked:false},
+];
+const DEFAULT_WEAPONS = [
+  {id:'laser',name:'ليزر',price:0,unlocked:true},
+  {id:'missiles',name:'صواريخ',price:1000,unlocked:false},
+  {id:'energy_balls',name:'كرات طاقة',price:1500,unlocked:false},
+  {id:'lightning',name:'برق',price:20,currency:'gems',unlocked:false},
+  {id:'flame_thrower',name:'قاذف لهب',price:30,currency:'gems',unlocked:false},
+];
+
+const WORLDS = [
+  {id:'forest',name:'Forest Sky',color1:'#5AC8FA',color2:'#D4F1F9',minScore:0,difficulty:1},
+  {id:'ice',name:'Ice Kingdom',color1:'#B3E5FC',color2:'#E1F5FE',minScore:1000,difficulty:1.2},
+  {id:'volcano',name:'Volcano Hell',color1:'#FF5252',color2:'#B71C1C',minScore:3000,difficulty:1.5},
+  {id:'cyber',name:'Cyber City',color1:'#9C27B0',color2:'#E1BEE7',minScore:5000,difficulty:1.8},
+  {id:'galaxy',name:'Space Galaxy',color1:'#1A237E',color2:'#000000',minScore:8000,difficulty:2.2},
+  {id:'temple',name:'Ancient Temple',color1:'#FFD54F',color2:'#FF8F00',minScore:12000,difficulty:2.5},
+];
+
 const DEFAULT_LB = [
   {name:'أحمد ⭐',score:5000,v:'gold'},{name:'سارة',score:4200,v:'blue'},{name:'محمد',score:3800,v:'none'},
   {name:'فاطمة',score:3500,v:'blue'},{name:'علي',score:3000,v:'none'},{name:'نور',score:2800,v:'none'},
@@ -213,28 +305,55 @@ const DEFAULT_LB = [
 ];
 
 function defaultState(){
-  return {coins:100,hearts:5,highScore:0,level:1,xp:0,selectedCharacter:'basic',
-    characters:DEFAULT_CHARACTERS.map(c=>({...c})),powerUps:DEFAULT_POWERUPS.map(p=>({...p})),
-    dailyTasks:DEFAULT_TASKS.map(t=>({...t})),leaderboard:DEFAULT_LB,
-    gamesPlayed:0,coinsToday:0,lastReset:new Date().toDateString(),
-    vip:false,username:'لاعب',soundEnabled:true,musicEnabled:true,arrowSize:60};
+  return {
+    coins:100, gems:10, tickets:0, hearts:5, highScore:0, level:1, xp:0,
+    selectedCharacter:'basic', selectedPet:null, selectedWeapon:'laser',
+    characters:DEFAULT_CHARACTERS.map(c=>({...c})),
+    powerUps:DEFAULT_POWERUPS.map(p=>({...p})),
+    pets:DEFAULT_PETS.map(p=>({...p})),
+    weapons:DEFAULT_WEAPONS.map(w=>({...w, level:1})),
+    dailyTasks:DEFAULT_TASKS.map(t=>({...t})),
+    achievements:DEFAULT_ACHIEVEMENTS.map(a=>({...a})),
+    unlockedWorlds:['forest'],
+    leaderboard:DEFAULT_LB,
+    gamesPlayed:0, coinsToday:0, lastReset:new Date().toDateString(),
+    lastLogin:new Date().toDateString(),
+    vip:false, username:'لاعب', soundEnabled:true, musicEnabled:true, arrowSize:60
+  };
 }
 
 function loadState(){
   try{
-    const s=localStorage.getItem('skyJumpState2');
+    const s=localStorage.getItem('infinitySkyState');
     if(s){const st=JSON.parse(s);
       const today=new Date().toDateString();
-      if(st.lastReset!==today){st.dailyTasks=DEFAULT_TASKS.map(t=>({...t}));st.coinsToday=0;st.gamesPlayed=0;st.lastReset=today;}
+      if(st.lastLogin!==today){
+        // Daily reward logic
+        st.coins += 50; st.gems += 2;
+        st.lastLogin = today;
+      }
+      if(st.lastReset!==today){
+        st.dailyTasks=DEFAULT_TASKS.map(t=>({...t}));
+        st.coinsToday=0;
+        st.gamesPlayed=0;
+        st.enemiesKilledToday=0;
+        st.lastReset=today;
+      }
       if(!st.characters||st.characters.length<DEFAULT_CHARACTERS.length){st.characters=DEFAULT_CHARACTERS.map(dc=>{const e=st.characters?.find(c=>c.id===dc.id);return e||dc;});}
       if(!st.powerUps)st.powerUps=DEFAULT_POWERUPS.map(p=>({...p}));
+      if(!st.gems) st.gems = 10;
+      if(!st.tickets) st.tickets = 0;
+      if(!st.pets || st.pets.length < DEFAULT_PETS.length) st.pets = DEFAULT_PETS.map(p=>{const e=st.pets?.find(x=>x.id===p.id); return e||p;});
+      if(!st.weapons || st.weapons.length < DEFAULT_WEAPONS.length) st.weapons = DEFAULT_WEAPONS.map(w=>{const e=st.weapons?.find(x=>x.id===w.id); return e||{...w, level:1};});
+      if(!st.unlockedWorlds) st.unlockedWorlds = ['forest'];
+      if(!st.achievements) st.achievements = DEFAULT_ACHIEVEMENTS.map(a=>({...a}));
       if(!st.arrowSize)st.arrowSize=60;
       return st;
     }
   }catch(e){}
   return defaultState();
 }
-function saveState(){localStorage.setItem('skyJumpState2',JSON.stringify(state));}
+function saveState(){localStorage.setItem('infinitySkyState',JSON.stringify(state));}
 function getLevelInfo(xp){const l=Math.floor(xp/200)+1;return{level:l,cur:xp%200,next:200};}
 
 let state = loadState();
@@ -269,6 +388,8 @@ function updateUI(){
   const li=getLevelInfo(state.xp);
   const ids=['home-coins','store-coins','char-coins','lb-coins','daily-coins','lucky-coins'];
   ids.forEach(id=>{const e=document.getElementById(id);if(e)e.textContent=state.coins;});
+  const gids=['store-gems','lucky-gems'];
+  gids.forEach(id=>{const e=document.getElementById(id);if(e)e.textContent=state.gems;});
   const h=document.getElementById('home-hearts');if(h)h.textContent=state.hearts;
   const hs=document.getElementById('home-highscore');if(hs)hs.textContent=state.highScore;
   const lv=document.getElementById('home-level');if(lv)lv.textContent=li.level;
@@ -281,18 +402,56 @@ function updateUI(){
 }
 
 // ====== STORE ======
-function renderStore(){
-  const pkgs=[{coins:100,price:'$1'},{coins:500,price:'$3'},{coins:1000,price:'$5'},{coins:5000,price:'$15'}];
-  let h=`<h3 class="gt" style="font-size:1.1rem;margin-bottom:8px;">💰 باقات الكوينز</h3><div class="pkg-grid">`;
-  pkgs.forEach((p,i)=>{h+=`<button class="card btn" style="display:flex;flex-direction:column;align-items:center;padding:16px;" onclick="buyCoins(${p.coins})"><span style="font-size:2rem;">🪙</span><span style="font-weight:800;font-size:1.2rem;">${p.coins}</span><span class="btn btn-gold" style="padding:4px 16px;font-size:13px;margin-top:8px;">${p.price}</span></button>`;});
-  h+=`</div><h3 class="gt" style="font-size:1.1rem;margin:12px 0 8px;">⚡ القدرات الخاصة</h3>`;
-  state.powerUps.forEach(pu=>{h+=`<div class="card" style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;"><div style="display:flex;align-items:center;gap:12px;"><span style="font-size:1.5rem;">${pu.icon}</span><div><div style="font-weight:800;font-size:13px;">${pu.name}</div><div style="font-size:11px;color:#888;">${pu.desc}</div><div style="font-size:11px;color:#27AE60;font-weight:800;">لديك: ${pu.owned}</div></div></div><button class="btn btn-gold" style="padding:4px 12px;font-size:13px;" onclick="buyPowerUp('${pu.id}')">🪙 ${pu.price}</button></div>`;});
-  h+=`<h3 class="gt" style="font-size:1.1rem;margin:12px 0 8px;">👑 VIP</h3><div class="card" style="text-align:center;"><span style="font-size:3rem;">👑</span><p style="font-weight:800;margin-top:8px;">عضوية VIP</p><p style="font-size:12px;color:#888;">عملات مضاعفة + شخصيات حصرية</p><button class="btn btn-gold" style="padding:8px 24px;margin-top:12px;font-size:13px;" onclick="buyVIP()">${state.vip?'✅ مفعّل':'تفعيل VIP'}</button></div>`;
+function renderStore(tab = 'items'){
+  let h = '';
+  if(tab === 'coins') {
+    const pkgs=[{coins:100,price:'$1'},{coins:500,price:'$3'},{coins:1000,price:'$5'},{coins:5000,price:'$15'}];
+    h=`<h3 class="gt" style="font-size:1.1rem;margin-bottom:8px;">💰 باقات الكوينز</h3><div class="pkg-grid">`;
+    pkgs.forEach((p,i)=>{h+=`<button class="card btn" style="display:flex;flex-direction:column;align-items:center;padding:16px;" onclick="buyCoins(${p.coins})"><span style="font-size:2rem;">🪙</span><span style="font-weight:800;font-size:1.2rem;">${p.coins}</span><span class="btn btn-gold" style="padding:4px 16px;font-size:13px;margin-top:8px;">${p.price}</span></button>`;});
+    h+=`</div><h3 class="gt" style="font-size:1.1rem;margin:12px 0 8px;">👑 VIP</h3><div class="card" style="text-align:center;"><span style="font-size:3rem;">👑</span><p style="font-weight:800;margin-top:8px;">عضوية VIP</p><p style="font-size:12px;color:#888;">عملات مضاعفة + شخصيات حصرية</p><button class="btn btn-gold" style="padding:8px 24px;margin-top:12px;font-size:13px;" onclick="buyVIP()">${state.vip?'✅ مفعّل':'تفعيل VIP'}</button></div>`;
+  } else if(tab === 'items') {
+    h=`<h3 class="gt" style="font-size:1.1rem;margin-bottom:8px;">⚡ القدرات الخاصة</h3>`;
+    state.powerUps.forEach(pu=>{h+=`<div class="card" style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;"><div style="display:flex;align-items:center;gap:12px;"><span style="font-size:1.5rem;">${pu.icon}</span><div><div style="font-weight:800;font-size:13px;">${pu.name}</div><div style="font-size:11px;color:#888;">${pu.desc}</div><div style="font-size:11px;color:#27AE60;font-weight:800;">لديك: ${pu.owned}</div></div></div><button class="btn btn-gold" style="padding:4px 12px;font-size:13px;" onclick="buyPowerUp('${pu.id}')">🪙 ${pu.price}</button></div>`;});
+  } else if(tab === 'pets') {
+    h=`<h3 class="gt" style="font-size:1.1rem;margin-bottom:8px;">🐾 الحيوانات الأليفة</h3>`;
+    state.pets.forEach(p=>{
+      const cur = p.currency==='gems'?'💎':'🪙';
+      const isSel = state.selectedPet === p.id;
+      h+=`<div class="card" style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;"><div style="display:flex;align-items:center;gap:12px;"><span style="font-size:1.5rem;">${p.id==='dragon'?'🐉':p.id==='cat'?'🐱':p.id==='bird'?'🐦':'🤖'}</span><div><div style="font-weight:800;font-size:13px;">${p.name}</div><div style="font-size:11px;color:#888;">${p.desc}</div></div></div>`;
+      if(p.unlocked) h+=`<button class="btn btn-green" style="padding:4px 12px;font-size:11px;" onclick="selectPet('${p.id}')">${isSel?'✅':'اختيار'}</button>`;
+      else h+=`<button class="btn btn-gold" style="padding:4px 12px;font-size:11px;" onclick="buyPet('${p.id}')">${cur} ${p.price}</button>`;
+      h+=`</div>`;
+    });
+  } else if(tab === 'weapons') {
+    h=`<h3 class="gt" style="font-size:1.1rem;margin-bottom:8px;">⚔️ الأسلحة</h3>`;
+    state.weapons.forEach(w=>{
+      const cur = w.currency==='gems'?'💎':'🪙';
+      const isSel = state.selectedWeapon === w.id;
+      h+=`<div class="card" style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;"><div style="display:flex;align-items:center;gap:12px;"><span style="font-size:1.5rem;">⚔️</span><div><div style="font-weight:800;font-size:13px;">${w.name} (Lvl ${w.level})</div></div></div>`;
+      if(w.unlocked) h+=`<button class="btn btn-green" style="padding:4px 12px;font-size:11px;" onclick="selectWeapon('${w.id}')">${isSel?'✅':'اختيار'}</button>`;
+      else h+=`<button class="btn btn-gold" style="padding:4px 12px;font-size:11px;" onclick="buyWeapon('${w.id}')">${cur} ${w.price}</button>`;
+      h+=`</div>`;
+    });
+  }
   document.getElementById('store-content').innerHTML=h;
 }
-function buyCoins(n){state.coins+=n;saveState();notify('+'+n+' 🪙');updateUI();renderStore();}
-function buyPowerUp(id){const p=state.powerUps.find(x=>x.id===id);if(!p)return;if(state.coins<p.price){notify('عملات غير كافية!');return;}state.coins-=p.price;p.owned++;saveState();if(state.soundEnabled)playCoin();notify('تم الشراء!');updateUI();renderStore();}
-function buyVIP(){state.vip=true;saveState();notify('مرحباً VIP! 👑');updateUI();renderStore();}
+function buyCoins(n){state.coins+=n;saveState();notify('+'+n+' 🪙');updateUI();renderStore('coins');}
+function buyPowerUp(id){const p=state.powerUps.find(x=>x.id===id);if(!p)return;if(state.coins<p.price){notify('عملات غير كافية!');return;}state.coins-=p.price;p.owned++;saveState();if(state.soundEnabled)playCoin();notify('تم الشراء!');updateUI();renderStore('items');}
+function buyVIP(){state.vip=true;saveState();notify('مرحباً VIP! 👑');updateUI();renderStore('coins');}
+function buyPet(id){
+  const p=state.pets.find(x=>x.id===id); if(!p)return;
+  if(p.currency==='gems'){if(state.gems<p.price){notify('جواهر غير كافية!');return;} state.gems-=p.price;}
+  else {if(state.coins<p.price){notify('عملات غير كافية!');return;} state.coins-=p.price;}
+  p.unlocked=true; saveState(); notify('تم فتح المرافق!'); updateUI(); renderStore('pets');
+}
+function selectPet(id){state.selectedPet=id;saveState();notify('تم اختيار المرافق!');renderStore('pets');}
+function buyWeapon(id){
+  const w=state.weapons.find(x=>x.id===id); if(!w)return;
+  if(w.currency==='gems'){if(state.gems<w.price){notify('جواهر غير كافية!');return;} state.gems-=w.price;}
+  else {if(state.coins<w.price){notify('عملات غير كافية!');return;} state.coins-=w.price;}
+  w.unlocked=true; saveState(); notify('تم فتح السلاح!'); updateUI(); renderStore('weapons');
+}
+function selectWeapon(id){state.selectedWeapon=id;saveState();notify('تم اختيار السلاح!');renderStore('weapons');}
 
 // ====== CHARACTERS ======
 let charIdx=0;
@@ -306,27 +465,62 @@ function renderCharacters(){
         <div style="width:16px;height:8px;background:rgba(0,0,0,0.3);border-radius:0 0 8px 8px;margin-top:4px;"></div>
       </div>
       <p style="font-weight:800;margin-top:8px;font-size:13px;">${c.name}</p>
+      <span style="font-size:10px;font-weight:800;color:${c.rarity==='Legendary'?'#9B59B6':c.rarity==='Rare'?'#E67E22':'#666'}">${c.rarity}</span>
       ${!c.unlocked?'<div style="position:absolute;inset:0;background:rgba(0,0,0,0.2);border-radius:1.5rem;display:flex;align-items:center;justify-content:center;"><span style="font-size:2rem;">🔒</span></div>':''}
       ${isSel?'<span style="font-size:11px;color:#27AE60;font-weight:800;">✅ مختارة</span>':''}
     </div>
     <button class="btn" style="background:rgba(255,255,255,0.8);padding:12px 16px;font-size:1.3rem;" onclick="charNav(1)">▶</button>
   </div>`;
   if(c.unlocked){h+=`<div style="text-align:center;"><button class="btn btn-green" style="padding:12px 32px;font-size:1.1rem;" onclick="selectChar('${c.id}')">${isSel?'✅ مختارة':'✅ اختيار'}</button></div>`;}
-  else{h+=`<div style="text-align:center;"><p style="font-size:13px;font-weight:800;margin-bottom:8px;">🔒 يحتاج ${c.price} عملة</p><button class="btn btn-gold" style="padding:12px 32px;font-size:1.1rem;" onclick="buyChar('${c.id}')">🪙 شراء (${c.price})</button></div>`;}
+  else{
+    const cur = c.currency === 'gems' ? '💎' : '🪙';
+    h+=`<div style="text-align:center;"><p style="font-size:13px;font-weight:800;margin-bottom:8px;">🔒 يحتاج ${c.price} ${cur}</p><button class="btn btn-gold" style="padding:12px 32px;font-size:1.1rem;" onclick="buyChar('${c.id}')">${cur} شراء (${c.price})</button></div>`;
+  }
   h+=`<div class="char-grid">`;
   state.characters.forEach((ch,i)=>{h+=`<button class="card btn" style="display:flex;flex-direction:column;align-items:center;padding:12px;${charIdx===i?'outline:2px solid #3498DB;':''}${ch.unlocked?'':'opacity:0.5;'}" onclick="charIdx=${i};renderCharacters();"><div style="width:36px;height:36px;border-radius:50%;background:${ch.bodyColor};display:flex;align-items:center;justify-content:center;position:relative;"><div style="display:flex;gap:2px;margin-top:4px;"><div style="width:6px;height:8px;background:#fff;border-radius:50%;"></div><div style="width:6px;height:8px;background:#fff;border-radius:50%;"></div></div>${!ch.unlocked?'<span style="position:absolute;font-size:14px;">🔒</span>':''}</div><span style="font-size:10px;font-weight:800;margin-top:4px;">${ch.name}</span></button>`;});
   h+=`</div>`;
   document.getElementById('char-content').innerHTML=h;
 }
 function charNav(d){charIdx=Math.max(0,Math.min(state.characters.length-1,charIdx+d));renderCharacters();}
-function buyChar(id){const c=state.characters.find(x=>x.id===id);if(!c)return;if(state.coins<c.price){notify('عملات غير كافية!');return;}state.coins-=c.price;c.unlocked=true;saveState();notify('تم فتح الشخصية! 🎉');if(state.soundEnabled)playPowerUp();updateUI();renderCharacters();}
+function buyChar(id){
+  const c=state.characters.find(x=>x.id===id);
+  if(!c)return;
+  if(c.currency === 'gems'){
+    if(state.gems < c.price) { notify('جواهر غير كافية!'); return; }
+    state.gems -= c.price;
+  } else {
+    if(state.coins < c.price) { notify('عملات غير كافية!'); return; }
+    state.coins -= c.price;
+  }
+  c.unlocked=true;
+  saveState();
+  notify('تم فتح الشخصية! 🎉');
+  if(state.soundEnabled)playPowerUp();
+  updateUI();
+  renderCharacters();
+}
 function selectChar(id){state.selectedCharacter=id;saveState();notify('تم اختيار الشخصية!');updateUI();renderCharacters();}
 
-// ====== LEADERBOARD ======
+// ====== LEADERBOARD & ACHIEVEMENTS ======
 function renderLeaderboard(){
   let h='';const medals=['🥇','🥈','🥉'];
   state.leaderboard.forEach((e,i)=>{h+=`<div class="card" style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;${i<3?'border:2px solid '+(i===0?'#FFD700':i===1?'#C0C0C0':'#CD7F32'):''};"><div style="display:flex;align-items:center;gap:12px;"><span style="font-weight:800;font-size:1.1rem;width:32px;text-align:center;">${i<3?medals[i]:(i+1)}</span><span style="font-weight:800;font-size:13px;">${e.name}${e.v==='blue'?' ✅':''}${e.v==='gold'?' 💎':''}</span></div><span style="font-weight:800;color:#3498DB;">${e.score}</span></div>`;});
   document.getElementById('lb-content').innerHTML=h;
+}
+function renderAchievements(){
+  let h = '<h3 class="gt" style="font-size:1.1rem;margin-bottom:12px;">🏅 الإنجازات</h3>';
+  state.achievements.forEach(a => {
+    h += `<div class="card" style="margin-bottom:8px; opacity:${a.completed?1:0.6}">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <div>
+           <div style="font-weight:800; font-size:13px;">${a.name}</div>
+           <div style="font-size:11px; color:#888;">المكافأة: 🪙 ${a.reward}</div>
+        </div>
+        <div>${a.completed?'✅':'🔒'}</div>
+      </div>
+    </div>`;
+  });
+  document.getElementById('lb-content').innerHTML = h;
 }
 
 // ====== DAILY TASKS ======
@@ -336,16 +530,54 @@ function renderDaily(){
     h+=`<div class="card" style="margin-bottom:12px;"><div style="display:flex;align-items:center;justify-content:space-between;"><div><p style="font-weight:800;font-size:13px;">${t.desc}</p><div style="display:flex;align-items:center;gap:8px;margin-top:6px;"><div class="progress-bar" style="width:96px;"><div class="progress-fill" style="width:${pct}%"></div></div><span style="font-size:11px;color:#888;">${t.progress}/${t.target}</span></div></div><div style="text-align:center;"><span style="font-size:11px;font-weight:800;">🪙 ${t.reward}</span>${t.completed?'<div style="color:#27AE60;font-size:11px;font-weight:800;margin-top:4px;">✅ تم</div>':t.progress>=t.target?`<button class="btn btn-gold" style="padding:4px 12px;font-size:11px;margin-top:4px;" onclick="claimTask('${t.id}')">استلام</button>`:''}</div></div></div>`;});
   document.getElementById('daily-content').innerHTML=h;
 }
-function claimTask(id){const t=state.dailyTasks.find(x=>x.id===id);if(!t||t.completed||t.progress<t.target)return;state.coins+=t.reward;t.completed=true;saveState();if(state.soundEnabled)playCoin();notify('+'+t.reward+' 🪙');updateUI();renderDaily();}
+function claimTask(id){
+  const t=state.dailyTasks.find(x=>x.id===id);
+  if(!t||t.completed||t.progress<t.target)return;
+  state.coins+=t.reward;
+  t.completed=true;
+  saveState();
+  if(state.soundEnabled)playCoin();
+  notify('+'+t.reward+' 🪙');
+
+  // Check if all tasks completed
+  if(state.dailyTasks.every(task => task.completed)) {
+    notify('اكتملت جميع المهام! 🎁');
+    state.gems += 10;
+  }
+
+  updateUI();
+  renderDaily();
+}
 
 // ====== LUCKY BOX ======
-function openLuckyBox(){
-  if(state.coins<50){notify('عملات غير كافية!');return;}
-  const rewards=[{text:'🪙 50 عملة',fn:()=>state.coins+=50},{text:'🪙 100 عملة',fn:()=>state.coins+=100},{text:'🪙 200 عملة',fn:()=>state.coins+=200},{text:'🛡️ درع حماية',fn:()=>{const p=state.powerUps.find(x=>x.id==='shield');if(p)p.owned++;}},{text:'🚀 قفزة عالية',fn:()=>{const p=state.powerUps.find(x=>x.id==='jump_boost');if(p)p.owned++;}},{text:'💰 عملات مضاعفة',fn:()=>{const p=state.powerUps.find(x=>x.id==='double_coins');if(p)p.owned++;}}];
+function openLuckyBox(rarity = 'common'){
+  let cost = 100;
+  let cur = 'coins';
+  if(rarity === 'rare') cost = 500;
+  if(rarity === 'legendary') { cost = 20; cur = 'gems'; }
+
+  if(cur === 'coins' && state.coins < cost) { notify('عملات غير كافية!'); return; }
+  if(cur === 'gems' && state.gems < cost) { notify('جواهر غير كافية!'); return; }
+
+  if(cur === 'coins') state.coins -= cost; else state.gems -= cost;
+
+  const rewards=[
+    {text:'🪙 100 عملة',fn:()=>state.coins+=100},
+    {text:'🪙 500 عملة',fn:()=>state.coins+=500},
+    {text:'💎 5 جواهر',fn:()=>state.gems+=5},
+    {text:'🛡️ درع حماية',fn:()=>{const p=state.powerUps.find(x=>x.id==='shield');if(p)p.owned++;}},
+    {text:'🚀 قفزة عالية',fn:()=>{const p=state.powerUps.find(x=>x.id==='jump_boost');if(p)p.owned++;}}
+  ];
+
+  if(rarity === 'legendary') rewards.push({text:'💎 50 جوهرة',fn:()=>state.gems+=50});
+
   const r=rewards[Math.floor(Math.random()*rewards.length)];
-  state.coins-=50;r.fn();saveState();
-  const rd=document.getElementById('lucky-reward');rd.style.display='block';rd.innerHTML=`<div class="card" style="text-align:center;padding:20px;"><p style="font-weight:800;font-size:1.2rem;">🎉 مبروك!</p><p style="font-size:1.3rem;margin-top:8px;">${r.text}</p></div>`;
-  showConfetti();if(state.soundEnabled)playPowerUp();updateUI();
+  r.fn();
+  saveState();
+  const rd=document.getElementById('lucky-reward');
+  rd.style.display='block';
+  rd.innerHTML=`<div class="card" style="text-align:center;padding:20px;"><p style="font-weight:800;font-size:1.2rem;">🎉 مبروك!</p><p style="font-size:1.3rem;margin-top:8px;">${r.text}</p></div>`;
+  showConfetti(); if(state.soundEnabled)playPowerUp(); updateUI();
 }
 
 // ====== SETTINGS ======
@@ -354,9 +586,10 @@ function renderSettings(){
   let h=`
   <div class="card" style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;"><span style="font-weight:800;font-size:13px;">🔊 المؤثرات الصوتية</span><button class="toggle ${state.soundEnabled?'on':'off'}" onclick="toggleSound()"><div class="toggle-knob"></div></button></div>
   <div class="card" style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;"><span style="font-weight:800;font-size:13px;">🎵 الموسيقى</span><button class="toggle ${state.musicEnabled?'on':'off'}" onclick="toggleMusic()"><div class="toggle-knob"></div></button></div>
+  <div class="card" style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;"><span style="font-weight:800;font-size:13px;">🌍 اللغة (Language)</span><button class="btn btn-blue" style="padding:4px 12px;font-size:11px;" onclick="notify('قريباً: دعم الإنجليزية')">العربية</button></div>
   <div class="card" style="margin-bottom:8px;"><span style="font-weight:800;font-size:13px;">🕹️ حجم الأسهم: ${state.arrowSize}px</span><div style="display:flex;align-items:center;gap:12px;margin-top:8px;"><button class="btn" style="background:#E0E0E0;padding:4px 12px;" onclick="changeArrow(-10)">➖</button><div class="progress-bar" style="flex:1;"><div class="progress-fill" style="width:${((state.arrowSize-40)/60)*100}%;background:#3498DB;"></div></div><button class="btn" style="background:#E0E0E0;padding:4px 12px;" onclick="changeArrow(10)">➕</button></div></div>
   <div class="card" style="margin-bottom:8px;"><span style="font-weight:800;font-size:13px;">👤 اسم اللاعب</span><input value="${state.username}" onchange="changeName(this.value)" style="width:100%;margin-top:8px;padding:8px 12px;border-radius:12px;border:1px solid #ddd;font-size:14px;font-family:Nunito,sans-serif;"></div>
-  <div class="card" style="text-align:center;"><p style="font-size:12px;color:#888;">Sky Jump Monsters v1.0</p><p style="font-size:12px;color:#888;margin-top:4px;">المستوى ${li.level} • XP ${state.xp}</p></div>`;
+  <div class="card" style="text-align:center;"><p style="font-size:12px;color:#888;">Infinity Sky v1.0</p><p style="font-size:12px;color:#888;margin-top:4px;">المستوى ${li.level} • XP ${state.xp}</p></div>`;
   document.getElementById('settings-content').innerHTML=h;
 }
 function toggleSound(){state.soundEnabled=!state.soundEnabled;saveState();renderSettings();}
@@ -366,7 +599,7 @@ function changeName(v){state.username=v;saveState();}
 
 // ====== GAME ENGINE ======
 const GRAVITY=0.4, JUMP_FORCE=-11, BOOST_JUMP=-16, MOVE_SPEED=5;
-let game=null, animId=0, paused=false, activePowerUps=[];
+let game=null, animId=0, paused=false, activePowerUps=[], shakeTime=0;
 
 function startGame(){
   activePowerUps=[];
@@ -379,11 +612,24 @@ function startGame(){
 function pauseGame(){paused=true;cancelAnimationFrame(animId);showScreen('paused');}
 function resumeGame(){showScreen('game');paused=false;animId=requestAnimationFrame(gameLoop);}
 
-function initGameEngine(){
+function resizeGame(){
   const canvas=document.getElementById('gameCanvas');
+  if(!canvas) return;
   const parent=canvas.parentElement;
-  const w=parent.clientWidth, h=parent.clientHeight;
-  canvas.width=w;canvas.height=h;
+  canvas.width=window.innerWidth > 480 ? 480 : window.innerWidth;
+  canvas.height=window.innerHeight;
+  if(game){
+    game.width = canvas.width;
+    game.height = canvas.height;
+  }
+}
+window.addEventListener("resize",resizeGame);
+
+function initGameEngine(){
+  shakeTime = 0;
+  resizeGame();
+  const canvas=document.getElementById('gameCanvas');
+  const w=canvas.width, h=canvas.height;
   
   const platforms=[];const coins=[];
   for(let i=0;i<15;i++){
@@ -399,10 +645,18 @@ function initGameEngine(){
     score:0,coinsCollected:0,cameraY:0,maxHeight:0,gameOver:false,
     moveLeft:false,moveRight:false,rotation:0,frame:0,
     width:w,height:h,
-    hasShield:activePowerUps.includes('shield'),
-    hasMagnet:activePowerUps.includes('coin_magnet'),
+    world: WORLDS[0],
+    enemiesKilled:0,
+    hasShield:activePowerUps.includes('shield') || (state.selectedPet === 'robot_pet') || (sel.ability === 'shield'),
+    hasMagnet:activePowerUps.includes('coin_magnet') || (state.selectedPet === 'cat'),
     hasDoubleCoins:activePowerUps.includes('double_coins'),
-    hasJumpBoost:activePowerUps.includes('jump_boost'),
+    hasJumpBoost:activePowerUps.includes('jump_boost') || (sel.ability === 'fly'),
+    moveSpeed: MOVE_SPEED + (state.selectedPet === 'bird' ? 2 : 0) + (sel.ability === 'speed' ? 2 : 0),
+    gravity: GRAVITY * (sel.ability === 'gravity' ? 0.7 : 1),
+    bullets: [],
+    lastFired: 0,
+    boss: null,
+    bossNextScore: 2000
   };
   
   // Setup controls
@@ -458,12 +712,93 @@ function addParticles(g,x,y,color,count){
 function updateGame(g){
   if(g.gameOver)return;
   g.frame++;
+  if(shakeTime > 0) shakeTime--;
+
+  // World update
+  const nextWorld = [...WORLDS].reverse().find(w => g.score >= w.minScore);
+  if(nextWorld && nextWorld.id !== g.world.id) {
+    g.world = nextWorld;
+    notify('مرحباً بك في ' + g.world.name);
+    if(!state.unlockedWorlds.includes(g.world.id)) {
+        state.unlockedWorlds.push(g.world.id);
+    }
+  }
+
+  // Boss Logic
+  if(!g.boss && g.score >= g.bossNextScore) {
+    g.boss = {
+      id: g.world.id + '_boss',
+      name: g.world.id.toUpperCase() + ' BOSS',
+      hp: 100, maxHp: 100, phase: 1,
+      x: g.width/2 - 50, y: g.cameraY - 150, w: 100, h: 100,
+      vx: 2, frame: 0
+    };
+  }
+
+  if(g.boss) {
+    g.boss.frame++;
+    g.boss.x += g.boss.vx;
+    if(g.boss.x <= 0 || g.boss.x + g.boss.w >= g.width) g.boss.vx *= -1;
+    g.boss.y = g.cameraY + 50 + Math.sin(g.boss.frame * 0.05) * 20;
+
+    // Boss Phase change
+    if(g.boss.hp <= 10) g.boss.phase = 3;
+    else if(g.boss.hp <= 40) g.boss.phase = 2;
+
+    // Boss collision with player
+    const dx=g.px+18-g.boss.x-g.boss.w/2,dy=g.py+20-g.boss.y-g.boss.h/2;
+    if(Math.sqrt(dx*dx+dy*dy) < 60) {
+      if(g.hasShield){g.hasShield=false;g.vy=BOOST_JUMP;}
+      else{g.gameOver=true;if(state.soundEnabled)playGameOver();return;}
+    }
+  }
+
+  // Auto fire
+  const fireRate = sel.ability === 'lightning' ? 250 : 500; // ms
+  const now = Date.now();
+  if(now - g.lastFired > fireRate) {
+    g.bullets.push({x: g.px + 18, y: g.py, vy: -10});
+    g.lastFired = now;
+  }
+  g.bullets = g.bullets.filter(b => {
+    b.y += b.vy;
+    return b.y > g.cameraY - 100;
+  });
+
+  // Bullet-Monster collision
+  for(const b of g.bullets) {
+    // Check Boss collision
+    if(g.boss) {
+       if(b.x > g.boss.x && b.x < g.boss.x + g.boss.w && b.y > g.boss.y && b.y < g.boss.y + g.boss.h) {
+         g.boss.hp -= (g.boss.phase === 3 ? 0.5 : 1);
+         b.y = -1000;
+         addParticles(g, b.x, b.y + 1000, '#FFD700', 3);
+         if(g.boss.hp <= 0) {
+           notify('تم هزيمة الزعيم! 🎉');
+           g.score += 500; g.coinsCollected += 100;
+           g.boss = null;
+           g.bossNextScore += 5000;
+           showConfetti();
+         }
+       }
+    }
+    for(const m of g.monsters) {
+      if(!m.alive) continue;
+      if(b.x > m.x && b.x < m.x + m.w && b.y > m.y && b.y < m.y + m.h) {
+        m.alive = false;
+        b.y = -1000; // remove bullet
+        g.enemiesKilled++;
+        g.score += 20;
+        addParticles(g, m.x+m.w/2, m.y, '#F39C12', 8);
+      }
+    }
+  }
   
   // Movement
-  if(g.moveLeft)g.vx=-MOVE_SPEED;
-  else if(g.moveRight)g.vx=MOVE_SPEED;
+  if(g.moveLeft)g.vx=-g.moveSpeed;
+  else if(g.moveRight)g.vx=g.moveSpeed;
   else g.vx*=0.85;
-  g.px+=g.vx;g.vy+=GRAVITY;g.py+=g.vy;
+  g.px+=g.vx;g.vy+=g.gravity;g.py+=g.vy;
   
   // Wrap
   if(g.px>g.width)g.px=-36;
@@ -505,12 +840,12 @@ function updateGame(g){
     if(dist<28){
       // Stomp from above
       if(g.vy>0&&g.py+35<m.y+m.h/2){
-        m.alive=false;g.vy=JUMP_FORCE;g.score+=25;
+        m.alive=false;g.vy=JUMP_FORCE;g.score+=25;g.enemiesKilled++;
         addParticles(g,m.x+m.w/2,m.y,'#E74C3C',10);
         if(state.soundEnabled)playMonsterHit();
       } else {
         // Hit by monster
-        if(g.hasShield){g.hasShield=false;g.vy=BOOST_JUMP;m.alive=false;addParticles(g,m.x+m.w/2,m.y,'#3498DB',8);}
+        if(g.hasShield){g.hasShield=false;g.vy=BOOST_JUMP;m.alive=false;addParticles(g,m.x+m.w/2,m.y,'#3498DB',8);shakeTime=15;}
         else{g.gameOver=true;if(state.soundEnabled)playGameOver();return;}
       }
     }
@@ -549,15 +884,20 @@ function updateGame(g){
 }
 
 function drawGame(ctx,g){
+  ctx.save();
+  if(shakeTime > 0) {
+    ctx.translate((Math.random()-0.5)*10, (Math.random()-0.5)*10);
+  }
   // Background
-  const hp=Math.min(g.maxHeight/5000,1);
-  let t1,t2;
-  if(hp<0.33){t1='#87CEEB';t2='#E0F7FA';}
-  else if(hp<0.66){t1='#2E7D32';t2='#81C784';}
-  else{t1='#1A0533';t2='#4A148C';}
+  const t1 = g.world.color1;
+  const t2 = g.world.color2;
   const grad=ctx.createLinearGradient(0,0,0,g.height);
   grad.addColorStop(0,t1);grad.addColorStop(1,t2);
-  ctx.fillStyle=grad;ctx.fillRect(0,0,g.width,g.height);
+  ctx.fillStyle=grad;
+  // Motion Blur effect: semi-transparent clear if moving fast
+  if(Math.abs(g.vy) > 8) ctx.globalAlpha = 0.6;
+  ctx.fillRect(0,0,g.width,g.height);
+  ctx.globalAlpha = 1;
   
   // Clouds
   ctx.fillStyle='rgba(255,255,255,0.3)';
@@ -565,7 +905,7 @@ function drawGame(ctx,g){
   drawCloud(ctx,g.width-80,((g.frame*0.2+300)%(g.height+100))-50,45);
   
   // Stars
-  if(hp>0.6){ctx.fillStyle='rgba(255,255,255,0.8)';for(let i=0;i<30;i++){const sx=(i*137.5)%g.width,sy=(i*89.3+g.frame*0.1)%g.height;ctx.beginPath();ctx.arc(sx,sy,1+Math.sin(g.frame*0.05+i)*0.5,0,Math.PI*2);ctx.fill();}}
+  if(g.world.id === 'galaxy' || g.world.id === 'temple'){ctx.fillStyle='rgba(255,255,255,0.8)';for(let i=0;i<30;i++){const sx=(i*137.5)%g.width,sy=(i*89.3+g.frame*0.1)%g.height;ctx.beginPath();ctx.arc(sx,sy,1+Math.sin(g.frame*0.05+i)*0.5,0,Math.PI*2);ctx.fill();}}
   
   // Platforms
   for(const p of g.platforms)drawPlatform(ctx,p,g.cameraY);
@@ -575,13 +915,25 @@ function drawGame(ctx,g){
   
   // Monsters
   for(const m of g.monsters)drawMonster(ctx,m,g.cameraY,g.frame);
+
+  // Boss
+  if(g.boss) drawBoss(ctx,g.boss,g.cameraY);
   
   // Particles
   for(const p of g.particles){ctx.globalAlpha=p.life/50;ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(p.x,p.y-g.cameraY,p.size,0,Math.PI*2);ctx.fill();}
   ctx.globalAlpha=1;
   
+  // Bullets
+  ctx.fillStyle = '#F1C40F';
+  for(const b of g.bullets) {
+    ctx.beginPath();
+    ctx.arc(b.x, b.y - g.cameraY, 4, 0, Math.PI*2);
+    ctx.fill();
+  }
+
   // Character
   drawCharacter(ctx,g);
+  ctx.restore();
 }
 
 function drawCloud(ctx,x,y,s){ctx.beginPath();ctx.arc(x,y,s*0.5,0,Math.PI*2);ctx.arc(x+s*0.4,y-s*0.2,s*0.4,0,Math.PI*2);ctx.arc(x+s*0.7,y,s*0.35,0,Math.PI*2);ctx.fill();}
@@ -657,6 +1009,36 @@ function drawMonster(ctx,m,camY,frame){
   ctx.restore();
 }
 
+function drawBoss(ctx,b,camY){
+  const sy = b.y - camY;
+  // Health bar
+  ctx.fillStyle = '#333'; ctx.fillRect(b.x, sy - 20, b.w, 8);
+  ctx.fillStyle = b.phase === 3 ? '#E74C3C' : (b.phase === 2 ? '#F39C12' : '#27AE60');
+  ctx.fillRect(b.x, sy - 20, (b.hp/b.maxHp)*b.w, 8);
+
+  ctx.fillStyle = '#C0392B';
+  if(b.phase === 2) ctx.fillStyle = '#8E44AD';
+  if(b.phase === 3) ctx.fillStyle = '#2C3E50';
+
+  ctx.beginPath();
+  ctx.roundRect(b.x, sy, b.w, b.h, 20);
+  ctx.fill();
+
+  // Eyes
+  ctx.fillStyle = '#FFF';
+  ctx.beginPath(); ctx.arc(b.x + 30, sy + 30, 10, 0, Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.arc(b.x + 70, sy + 30, 10, 0, Math.PI*2); ctx.fill();
+  ctx.fillStyle = '#000';
+  ctx.beginPath(); ctx.arc(b.x + 30, sy + 30, 5, 0, Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.arc(b.x + 70, sy + 30, 5, 0, Math.PI*2); ctx.fill();
+
+  // Glow if phase 3
+  if(b.phase === 3) {
+    ctx.strokeStyle = '#E74C3C'; ctx.lineWidth = 4;
+    ctx.strokeRect(b.x-5, sy-5, b.w+10, b.h+10);
+  }
+}
+
 function drawCharacter(ctx,g){
   const sel=state.characters.find(c=>c.id===state.selectedCharacter)||state.characters[0];
   const sx=g.px,sy=g.py-g.cameraY,size=36;
@@ -699,11 +1081,28 @@ function gameLoop(){
 
 function handleGameOver(){
   cancelAnimationFrame(animId);
-  const sc=game.score,co=game.coinsCollected;
+  const sc=game.score,co=game.coinsCollected, ek=game.enemiesKilled;
   state.coins+=co;state.coinsToday+=co;state.gamesPlayed++;state.xp+=Math.floor(sc/10);
+  if(!state.enemiesKilledTotal) state.enemiesKilledTotal = 0;
+  state.enemiesKilledTotal += ek;
+  if(!state.enemiesKilledToday) state.enemiesKilledToday = 0;
+  state.enemiesKilledToday += ek;
   const isNew=sc>state.highScore;
   if(isNew){state.highScore=sc;state.dailyTasks.forEach(t=>{if(t.id==='beat_record')t.progress=1;});}
-  state.dailyTasks.forEach(t=>{if(t.id==='play3')t.progress=Math.min(t.target,state.gamesPlayed);if(t.id==='collect20')t.progress=Math.min(t.target,state.coinsToday);});
+  state.dailyTasks.forEach(t=>{
+    if(t.id==='play3')t.progress=Math.min(t.target,state.gamesPlayed);
+    if(t.id==='collect50')t.progress=Math.min(t.target,state.coinsToday);
+    if(t.id==='kill10')t.progress=Math.min(t.target,state.enemiesKilledToday);
+  });
+  // Check Achievements
+  state.achievements.forEach(a=>{
+    if(!a.completed){
+      if(a.type==='score' && state.highScore >= a.target) { a.completed = true; state.coins += a.reward; notify('إنجاز: ' + a.name); }
+      if(a.type==='unlocks' && state.characters.filter(c=>c.unlocked).length >= a.target) { a.completed = true; state.coins += a.reward; notify('إنجاز: ' + a.name); }
+      if(a.type==='kills' && state.enemiesKilledTotal >= a.target) { a.completed = true; state.coins += a.reward; notify('إنجاز: ' + a.name); }
+      if(a.type==='coins' && state.coins >= a.target) { a.completed = true; state.coins += a.reward; notify('إنجاز: ' + a.name); }
+    }
+  });
   state.level=getLevelInfo(state.xp).level;
   saveState();
   document.getElementById('go-score').textContent=sc;
