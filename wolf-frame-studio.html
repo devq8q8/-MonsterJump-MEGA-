@@ -1,0 +1,1076 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Wolf Frame Studio | وولف ستوديو</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;900&display=swap" rel="stylesheet">
+
+    <!-- Firebase SDKs -->
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-database-compat.js"></script>
+
+    <style>
+        :root {
+            --primary: #bc13fe;
+            --primary-glow: #bc13fe88;
+            --secondary: #6e48aa;
+            --bg-dark: #0a0515;
+            --bg-card: #160b2b;
+            --bg-nav: rgba(22, 11, 43, 0.95);
+            --text-main: #e0d5f0;
+            --text-dim: #a090b8;
+            --neon-blue: #00f2ff;
+            --neon-pink: #ff007f;
+            --gold: #ffcf40;
+            --success: #00ff88;
+            --danger: #ff3366;
+            --shadow-neon: 0 0 15px var(--primary-glow);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: 'Cairo', sans-serif;
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            overflow-x: hidden;
+            min-height: 100vh;
+        }
+
+        /* Loading Overlay */
+        #loader {
+            position: fixed;
+            inset: 0;
+            background: var(--bg-dark);
+            z-index: 10000;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            transition: opacity 0.5s;
+        }
+        .wolf-logo {
+            font-size: 4rem;
+            filter: drop-shadow(0 0 10px var(--primary));
+            animation: pulse 2s infinite;
+        }
+        @keyframes pulse {
+            0% { transform: scale(1); opacity: 0.8; }
+            50% { transform: scale(1.1); opacity: 1; filter: drop-shadow(0 0 20px var(--primary)); }
+            100% { transform: scale(1); opacity: 0.8; }
+        }
+
+        /* App Layout */
+        #app {
+            display: flex;
+            flex-direction: column;
+            height: 100dvh;
+            max-width: 500px;
+            margin: 0 auto;
+            position: relative;
+            background: var(--bg-dark);
+            box-shadow: 0 0 50px rgba(0,0,0,0.5);
+        }
+
+        .top-bar {
+            height: 60px;
+            background: var(--bg-nav);
+            backdrop-filter: blur(10px);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 16px;
+            border-bottom: 1px solid rgba(188, 19, 254, 0.2);
+            z-index: 100;
+        }
+
+        .screen-container {
+            flex: 1;
+            overflow-y: auto;
+            padding-bottom: 80px; /* Space for bottom nav */
+            scrollbar-width: none;
+        }
+        .screen-container::-webkit-scrollbar { display: none; }
+
+        .screen {
+            display: none;
+            padding: 16px;
+            animation: fadeIn 0.3s ease-out;
+        }
+        .screen.active { display: block; }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Bottom Navigation */
+        .bottom-nav {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 70px;
+            background: var(--bg-nav);
+            backdrop-filter: blur(15px);
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            border-top: 1px solid rgba(188, 19, 254, 0.3);
+            z-index: 1000;
+        }
+
+        .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            color: var(--text-dim);
+            text-decoration: none;
+            font-size: 10px;
+            transition: 0.3s;
+            cursor: pointer;
+            padding: 8px;
+        }
+        .nav-item i {
+            font-size: 22px;
+            margin-bottom: 4px;
+        }
+        .nav-item.active {
+            color: var(--primary);
+            text-shadow: 0 0 10px var(--primary-glow);
+        }
+        .nav-create {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            width: 50px;
+            height: 50px;
+            border-radius: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-top: -30px;
+            box-shadow: 0 5px 15px var(--primary-glow);
+            color: white !important;
+        }
+
+        /* Components */
+        .card {
+            background: var(--bg-card);
+            border-radius: 16px;
+            padding: 16px;
+            margin-bottom: 16px;
+            border: 1px solid rgba(188, 19, 254, 0.1);
+            position: relative;
+            overflow: hidden;
+        }
+        .card::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 2px;
+            background: linear-gradient(90deg, transparent, var(--primary), transparent);
+            opacity: 0.5;
+        }
+
+        .neon-btn {
+            background: transparent;
+            border: 1px solid var(--primary);
+            color: var(--primary);
+            padding: 10px 20px;
+            border-radius: 12px;
+            font-family: inherit;
+            font-weight: 700;
+            cursor: pointer;
+            transition: 0.3s;
+            text-align: center;
+            display: inline-block;
+            text-shadow: 0 0 5px var(--primary-glow);
+            box-shadow: inset 0 0 5px var(--primary-glow);
+        }
+        .neon-btn:active {
+            transform: scale(0.95);
+            background: var(--primary);
+            color: white;
+        }
+
+        .badge {
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 700;
+        }
+        .badge-vip { background: linear-gradient(45deg, #ffd700, #ff8c00); color: #000; }
+        .badge-coins { background: rgba(255, 207, 64, 0.2); color: var(--gold); border: 1px solid var(--gold); }
+
+        /* Typography */
+        h1, h2, h3 { font-weight: 900; margin-bottom: 10px; }
+        .text-neon { color: var(--primary); text-shadow: 0 0 10px var(--primary-glow); }
+        .text-gold { color: var(--gold); }
+
+        /* Helpers */
+        .flex-between { display: flex; align-items: center; justify-content: space-between; }
+        .gap-10 { gap: 10px; }
+        .mt-20 { margin-top: 20px; }
+
+        /* Toggle Switch Styles */
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 45px;
+            height: 24px;
+        }
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background-color: #333;
+            transition: .4s;
+            border-radius: 24px;
+        }
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 18px; width: 18px;
+            left: 3px; bottom: 3px;
+            background-color: white;
+            transition: .4s;
+            border-radius: 50%;
+        }
+        input:checked + .slider { background-color: var(--primary); }
+        input:focus + .slider { box-shadow: 0 0 1px var(--primary); }
+        input:checked + .slider:before { transform: translateX(21px); }
+
+    </style>
+</head>
+<body>
+
+<div id="loader">
+    <div class="wolf-logo">🐺</div>
+    <div style="margin-top: 20px; font-weight: 900; letter-spacing: 2px;">WOLF FRAME STUDIO</div>
+    <div style="font-size: 12px; color: var(--text-dim); margin-top: 5px;">جاري تحميل عالم التصميم...</div>
+</div>
+
+<div id="app">
+    <div class="top-bar">
+        <div style="display: flex; align-items: center; gap: 8px;">
+            <div id="user-avatar-mini" style="width: 35px; height: 35px; border-radius: 50%; background: var(--bg-card); border: 1px solid var(--primary); display: flex; align-items: center; justify-content: center; font-size: 18px;">🐺</div>
+            <div>
+                <div id="top-username" style="font-size: 12px; font-weight: 700;">Wolf Guest</div>
+                <div id="top-id" style="font-size: 10px; color: var(--text-dim);">ID: 00000000</div>
+            </div>
+        </div>
+        <div class="flex-between gap-10">
+            <div class="badge badge-coins">
+                <span id="user-coins">0</span> 🪙
+            </div>
+            <div id="notif-bell" style="font-size: 20px; cursor: pointer;">🔔</div>
+        </div>
+    </div>
+
+    <div class="screen-container">
+        <!-- HOME SCREEN -->
+        <div id="screen-home" class="screen active">
+            <div class="card" style="background: linear-gradient(135deg, #160b2b 0%, #2a0a4a 100%);">
+                <h3>مرحباً بك في وولف ستوديو 🐺</h3>
+                <p style="font-size: 13px; color: var(--text-dim);">صمم إطارك، زخرف اسمك، واربح الكوينز!</p>
+                <div class="mt-20 flex-between">
+                    <button class="neon-btn" onclick="showScreen('create', document.querySelectorAll('.nav-item')[2])">ابدأ التصميم الآن</button>
+                    <div style="font-size: 30px;">🎨</div>
+                </div>
+            </div>
+
+            <h3 class="flex-between">أحدث الإطارات <span style="font-size: 12px; color: var(--primary);">عرض الكل</span></h3>
+            <div id="latest-frames-grid" style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px;">
+                <div class="card" style="padding: 10px; text-align: center;">
+                    <div style="width: 100%; aspect-ratio: 1; background: #222; border-radius: 12px; margin-bottom: 8px; display: flex; align-items: center; justify-content: center; font-size: 40px;">🔥</div>
+                    <div style="font-size: 12px; font-weight: 700;">إطار النار الملكي</div>
+                    <div class="text-gold" style="font-size: 11px;">500 🪙</div>
+                </div>
+                <div class="card" style="padding: 10px; text-align: center;">
+                    <div style="width: 100%; aspect-ratio: 1; background: #222; border-radius: 12px; margin-bottom: 8px; display: flex; align-items: center; justify-content: center; font-size: 40px;">💎</div>
+                    <div style="font-size: 12px; font-weight: 700;">نيون بلو VIP</div>
+                    <div class="text-gold" style="font-size: 11px;">1200 🪙</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- STORE SCREEN -->
+        <div id="screen-store" class="screen">
+            <h2 class="text-neon">المتجر الرقمي</h2>
+            <div class="card">
+                <div style="display: flex; gap: 10px; overflow-x: auto; padding-bottom: 10px;">
+                    <button class="badge badge-vip" onclick="filterStore('all')">الكل</button>
+                    <button class="badge badge-coins" onclick="filterStore('VIP')">VIP</button>
+                    <button class="badge badge-coins" onclick="filterStore('Neon')">نيون</button>
+                    <button class="badge badge-coins" onclick="filterStore('Anime')">أنمي</button>
+                    <button class="badge badge-coins" onclick="filterStore('Gaming')">ألعاب</button>
+                </div>
+            </div>
+            <div id="store-grid" style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 15px;">
+                <!-- Store items will be injected -->
+            </div>
+        </div>
+
+        <!-- CREATE SCREEN (Frame Maker) -->
+        <div id="screen-create" class="screen">
+            <h2 class="text-neon">صانع الإطارات</h2>
+            <div class="card" style="padding: 0; overflow: hidden; position: relative; aspect-ratio: 1; display: flex; align-items: center; justify-content: center; background: #000;">
+                <canvas id="main-canvas" style="max-width: 100%; height: auto;"></canvas>
+                <div id="canvas-placeholder" style="position: absolute; text-align: center;">
+                    <div style="font-size: 40px; margin-bottom: 10px;">🖼️</div>
+                    <p style="font-size: 13px; color: var(--text-dim);">ارفع صورة أو اختر إطاراً للبدء</p>
+                </div>
+            </div>
+
+            <div class="flex-between gap-10 mt-20">
+                <button class="neon-btn" style="flex: 1;" onclick="triggerUpload('user-photo')">📸 رفع صورتي</button>
+                <button class="neon-btn" style="flex: 1;" onclick="triggerUpload('frame-photo')">🖼️ رفع إطار</button>
+            </div>
+
+            <div class="card mt-20">
+                <h3>الكتابة على الإطار</h3>
+                <input type="text" id="frame-text-input" placeholder="اكتب اسمك هنا..." style="width: 100%; background: var(--bg-dark); border: 1px solid var(--primary); padding: 12px; border-radius: 10px; color: white; margin-bottom: 10px;">
+                <div class="flex-between">
+                    <input type="color" id="text-color" value="#bc13fe" style="width: 40px; height: 40px; border: none; background: none;">
+                    <select id="font-family" style="background: var(--bg-dark); color: white; border: 1px solid var(--primary); padding: 8px; border-radius: 8px;">
+                        <option value="Cairo">Cairo</option>
+                        <option value="Arial">Arial</option>
+                        <option value="serif">Classic</option>
+                    </select>
+                    <button class="neon-btn btn-sm" onclick="applyText()">تطبيق</button>
+                </div>
+            </div>
+
+            <button class="neon-btn mt-20" style="width: 100%; border-color: var(--success); color: var(--success);" onclick="saveFrame()">💾 حفظ ومشاركة</button>
+        </div>
+
+        <!-- MOMENTS SCREEN -->
+        <div id="screen-moments" class="screen">
+            <div class="flex-between">
+                <h2 class="text-neon">اللحظات</h2>
+                <button class="neon-btn" style="padding: 5px 15px; font-size: 12px;" onclick="addMoment()">+ نشر لحظة</button>
+            </div>
+            <div id="moments-list" class="mt-20">
+                <!-- Moments will be injected -->
+            </div>
+        </div>
+
+        <!-- AI GENERATOR SCREEN -->
+        <div id="screen-ai-gen" class="screen">
+            <h2 class="text-neon">AI Stylish Generator</h2>
+            <div class="card">
+                <p style="font-size: 13px; color: var(--text-dim); margin-bottom: 15px;">اكتب اسمك أو فكرة وسنقوم بتوليد 50+ زخرفة احترافية فوراً.</p>
+                <input type="text" id="ai-input" placeholder="مثلاً: Wolf King" style="width: 100%; background: var(--bg-dark); border: 1px solid var(--primary); padding: 12px; border-radius: 10px; color: white; margin-bottom: 10px;">
+                <div class="text-gold" style="font-size: 11px; margin-bottom: 15px; text-align: center;">التكلفة: 50 🪙 للعملية</div>
+                <button class="neon-btn" style="width: 100%;" onclick="generateAIStyles()">✨ توليد الزخارف</button>
+            </div>
+
+            <div id="ai-results" class="mt-20">
+                <!-- AI results injected -->
+            </div>
+        </div>
+
+        <!-- PROFILE SCREEN -->
+        <div id="screen-profile" class="screen">
+            <div style="text-align: center; margin-bottom: 30px;">
+                <div style="position: relative; width: 100px; height: 100px; margin: 0 auto 15px;">
+                    <div id="profile-avatar-big" style="width: 100%; height: 100%; border-radius: 50%; border: 3px solid var(--primary); box-shadow: 0 0 20px var(--primary-glow); background: var(--bg-card); display: flex; align-items: center; justify-content: center; font-size: 40px;">🐺</div>
+                    <div id="profile-level" style="position: absolute; bottom: 0; right: 0; background: var(--gold); border-radius: 50%; width: 30px; height: 30px; border: 2px solid var(--bg-dark); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 900; color: #000;">1</div>
+                </div>
+                <h2 id="profile-name">Wolf Guest</h2>
+                <div id="profile-id-display" style="color: var(--text-dim); font-size: 14px; margin-bottom: 5px;">ID: 00000000</div>
+                <div style="font-size: 12px; color: var(--primary); margin-bottom: 15px;">مرحباً بكم في ملفي الشخصي 🐺</div>
+
+                <div style="display: flex; justify-content: center; gap: 20px;">
+                    <div><div style="font-weight: 900;">120</div><div style="font-size: 12px; color: var(--text-dim);">متابعون</div></div>
+                    <div><div style="font-weight: 900;">45</div><div style="font-size: 12px; color: var(--text-dim);">متابع</div></div>
+                    <div><div id="profile-coins" style="font-weight: 900;" class="text-gold">0</div><div style="font-size: 12px; color: var(--text-dim);">عملات</div></div>
+                </div>
+            </div>
+
+            <div class="g2" style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                <button class="neon-btn" onclick="showScreen('wallet')">💰 المحفظة</button>
+                <button class="neon-btn" onclick="showScreen('settings')">⚙️ الإعدادات</button>
+            </div>
+
+            <div class="mt-20">
+                <h3 class="text-neon">المميزات الـ 10 الحصرية</h3>
+                <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px;">
+                    <div class="card" style="margin-bottom: 0; padding: 10px; display: flex; align-items: center; gap: 8px;">
+                        <span style="font-size: 20px;">🎤</span>
+                        <div><div style="font-size: 12px; font-weight: 700;">مايك مفتوح</div><div style="font-size: 9px; color: var(--text-dim);">تحدث بحرية</div></div>
+                    </div>
+                    <div class="card" style="margin-bottom: 0; padding: 10px; display: flex; align-items: center; gap: 8px;">
+                        <span style="font-size: 20px;">👑</span>
+                        <div><div style="font-size: 12px; font-weight: 700;">شارة VIP</div><div style="font-size: 9px; color: var(--text-dim);">شارة مميزة</div></div>
+                    </div>
+                    <div class="card" style="margin-bottom: 0; padding: 10px; display: flex; align-items: center; gap: 8px;">
+                        <span style="font-size: 20px;">🎨</span>
+                        <div><div style="font-size: 12px; font-weight: 700;">إطار حصري</div><div style="font-size: 9px; color: var(--text-dim);">إطار ذهبي</div></div>
+                    </div>
+                    <div class="card" style="margin-bottom: 0; padding: 10px; display: flex; align-items: center; gap: 8px;">
+                        <span style="font-size: 20px;">🚀</span>
+                        <div><div style="font-size: 12px; font-weight: 700;">دخول سريع</div><div style="font-size: 9px; color: var(--text-dim);">أولوية الدخول</div></div>
+                    </div>
+                    <div class="card" style="margin-bottom: 0; padding: 10px; display: flex; align-items: center; gap: 8px;">
+                        <span style="font-size: 20px;">🔒</span>
+                        <div><div style="font-size: 12px; font-weight: 700;">إخفاء الحضور</div><div style="font-size: 9px; color: var(--text-dim);">وضع التخفي</div></div>
+                    </div>
+                    <div class="card" style="margin-bottom: 0; padding: 10px; display: flex; align-items: center; gap: 8px;">
+                        <span style="font-size: 20px;">💎</span>
+                        <div><div style="font-size: 12px; font-weight: 700;">هدايا خاصة</div><div style="font-size: 9px; color: var(--text-dim);">هدايا حصرية</div></div>
+                    </div>
+                    <div class="card" style="margin-bottom: 0; padding: 10px; display: flex; align-items: center; gap: 8px;">
+                        <span style="font-size: 20px;">🛡️</span>
+                        <div><div style="font-size: 12px; font-weight: 700;">حماية متقدمة</div><div style="font-size: 9px; color: var(--text-dim);">أمان مضاعف</div></div>
+                    </div>
+                    <div class="card" style="margin-bottom: 0; padding: 10px; display: flex; align-items: center; gap: 8px;">
+                        <span style="font-size: 20px;">📊</span>
+                        <div><div style="font-size: 12px; font-weight: 700;">إحصائيات</div><div style="font-size: 9px; color: var(--text-dim);">تحليلات مفصلة</div></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card mt-20" onclick="showScreen('ai-gen')" style="cursor: pointer; border-color: var(--neon-blue);">
+                <div class="flex-between">
+                    <div style="display: flex; align-items: center; gap: 10px;">
+                        <span style="font-size: 24px;">🎨</span>
+                        <div>
+                            <div style="font-weight: 700;">زخرفة AI مدفوعة</div>
+                            <div style="font-size: 11px; color: var(--text-dim);">حول اسمك إلى لوحة فنية</div>
+                        </div>
+                    </div>
+                    <span class="badge badge-coins">جديد</span>
+                </div>
+            </div>
+
+            <div class="card mt-20" onclick="showScreen('agency')" style="cursor: pointer; border-color: var(--gold);">
+                <div class="flex-between">
+                    <div style="display: flex; align-items: center; gap: 10px;">
+                        <span style="font-size: 24px;">🏢</span>
+                        <div>
+                            <div style="font-weight: 700;">نظام الوكالة</div>
+                            <div style="font-size: 11px; color: var(--text-dim);">اربح عمولات من الشحن</div>
+                        </div>
+                    </div>
+                    <span>◀</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- SETTINGS SCREEN -->
+        <div id="screen-settings" class="screen">
+            <h2 class="text-neon">الإعدادات</h2>
+
+            <div class="card">
+                <h3>الحساب</h3>
+                <div class="flex-between mt-20">
+                    <div>
+                        <div style="font-size: 14px;">تغيير ID المستخدم</div>
+                        <div id="settings-id-val" style="font-size: 12px; color: var(--text-dim);">00000000</div>
+                    </div>
+                    <button class="neon-btn btn-sm" onclick="changeID()">تغيير</button>
+                </div>
+                <div class="flex-between mt-20">
+                    <div>
+                        <div style="font-size: 14px;">الرقم السري للوكالة</div>
+                        <div style="font-size: 12px; color: var(--text-dim);">••••••</div>
+                    </div>
+                    <button class="neon-btn btn-sm">تعديل</button>
+                </div>
+            </div>
+
+            <div class="card">
+                <h3>الخصوصية والحماية <span class="badge badge-coins" style="background: var(--success); color: #000; border: none;">مجاني</span></h3>
+                <div class="flex-between mt-20">
+                    <span>إخفاء الملف الشخصي</span>
+                    <label class="switch">
+                        <input type="checkbox" id="hide-profile-toggle">
+                        <span class="slider"></span>
+                    </label>
+                </div>
+                <div class="flex-between mt-20">
+                    <span>إخفاء حالة الاتصال</span>
+                    <label class="switch">
+                        <input type="checkbox" id="hide-status-toggle">
+                        <span class="slider"></span>
+                    </label>
+                </div>
+                <div class="flex-between mt-20">
+                    <span>إخفاء ID</span>
+                    <label class="switch">
+                        <input type="checkbox" id="hide-id-toggle">
+                        <span class="slider"></span>
+                    </label>
+                </div>
+            </div>
+
+            <div class="card">
+                <h3>الإشعارات والصوت</h3>
+                <div class="flex-between mt-20">
+                    <span>الإشعارات</span>
+                    <label class="switch">
+                        <input type="checkbox" checked>
+                        <span class="slider"></span>
+                    </label>
+                </div>
+                <div class="flex-between mt-20">
+                    <span>جودة الصوت</span>
+                    <span style="font-size: 12px; color: var(--primary);">عالية جداً</span>
+                </div>
+            </div>
+
+            <div class="card">
+                <h3>العام</h3>
+                <div class="flex-between mt-20">
+                    <span>اللغة</span>
+                    <span style="font-size: 12px; color: var(--text-dim);">العربية</span>
+                </div>
+                <div class="flex-between mt-20">
+                    <span>المظهر</span>
+                    <span style="font-size: 12px; color: var(--text-dim);">داكن (Neon)</span>
+                </div>
+            </div>
+
+            <div class="mt-20">
+                <button class="neon-btn" style="width: 100%; border-color: var(--danger); color: var(--danger); margin-bottom: 10px;" onclick="logout()">تسجيل الخروج</button>
+                <button class="neon-btn" style="width: 100%; border-color: var(--neon-blue); color: var(--neon-blue);" onclick="showScreen('admin')">🔑 لوحة الإدارة (سري)</button>
+            </div>
+        </div>
+
+        <!-- WALLET SCREEN -->
+        <div id="screen-wallet" class="screen">
+            <h2 class="text-neon">محفظتي</h2>
+            <div class="card" style="background: linear-gradient(135deg, #2a0a4a, #160b2b); text-align: center;">
+                <p style="font-size: 12px; color: var(--text-dim);">الرصيد الحالي</p>
+                <div id="wallet-coins-val" style="font-size: 40px; font-weight: 900;" class="text-gold">0 🪙</div>
+                <p style="font-size: 14px; margin-top: 10px;">تساوي تقريباً: <span id="dollar-val" style="color: var(--success);">-bash.00</span></p>
+            </div>
+
+            <div class="flex-between gap-10">
+                <button class="neon-btn" style="flex: 1; border-color: var(--success); color: var(--success);" onclick="showScreen('withdraw')">💸 سحب أرباح</button>
+                <button class="neon-btn" style="flex: 1; border-color: var(--gold); color: var(--gold);" onclick="showScreen('charge')">⚡ شحن كوينز</button>
+            </div>
+
+            <div class="mt-20">
+                <h3>سجل العمليات</h3>
+                <div id="transaction-history">
+                    <!-- Transactions injected -->
+                </div>
+            </div>
+        </div>
+
+        <!-- WITHDRAW SCREEN -->
+        <div id="screen-withdraw" class="screen">
+            <h2 class="text-neon">سحب الأرباح</h2>
+            <div class="card">
+                <div style="margin-bottom: 15px;">
+                    <label style="font-size: 12px; color: var(--text-dim);">طريقة السحب</label>
+                    <select id="withdraw-method" style="width: 100%; background: var(--bg-dark); border: 1px solid var(--primary); padding: 12px; border-radius: 10px; color: white; margin-top: 5px;">
+                        <option value="stc">STC Pay</option>
+                        <option value="paypal">PayPal</option>
+                        <option value="visa">Visa/Mastercard</option>
+                        <option value="bank">حوالة بنكية</option>
+                    </select>
+                </div>
+                <div style="margin-bottom: 15px;">
+                    <label style="font-size: 12px; color: var(--text-dim);">المبلغ (بالكوينز)</label>
+                    <input type="number" id="withdraw-amount" placeholder="مثلاً 1000" style="width: 100%; background: var(--bg-dark); border: 1px solid var(--primary); padding: 12px; border-radius: 10px; color: white; margin-top: 5px;" oninput="updateWithdrawPreview(this.value)">
+                </div>
+                <div id="exchange-rate-preview" class="card" style="background: rgba(0,242,255,0.05); border-color: var(--neon-blue); padding: 10px; font-size: 13px;">
+                    <div class="flex-between">
+                        <span>سعر الصرف (اليوم):</span>
+                        <span class="text-neon">100 🪙 = .00</span>
+                    </div>
+                    <div class="flex-between mt-10">
+                        <span>ستصلك (تقريباً):</span>
+                        <span id="withdraw-preview-val" style="font-weight: 700; color: var(--success);">-bash.00</span>
+                    </div>
+                </div>
+                <button class="neon-btn" style="width: 100%; border-color: var(--success); color: var(--success); margin-top: 15px;" onclick="processWithdraw()">تأكيد طلب السحب</button>
+            </div>
+        </div>
+
+        <!-- CHARGE SCREEN -->
+        <div id="screen-charge" class="screen">
+            <h2 class="text-neon">شحن كوينز</h2>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+                <div class="card" style="text-align: center; border-color: var(--gold);" onclick="buyCoins(100, 1)">
+                    <div style="font-size: 24px;">🪙</div>
+                    <div style="font-weight: 900;">100 كوينز</div>
+                    <div class="text-gold" style="font-size: 12px; margin-top: 5px;">.00</div>
+                </div>
+                <div class="card" style="text-align: center; border-color: var(--gold);" onclick="buyCoins(550, 5)">
+                    <div style="font-size: 24px;">🪙</div>
+                    <div style="font-weight: 900;">550 كوينز</div>
+                    <div class="text-gold" style="font-size: 12px; margin-top: 5px;">.00</div>
+                </div>
+                <div class="card" style="text-align: center; border-color: var(--gold);" onclick="buyCoins(1200, 10)">
+                    <div style="font-size: 24px;">🪙</div>
+                    <div style="font-weight: 900;">1200 كوينز</div>
+                    <div class="text-gold" style="font-size: 12px; margin-top: 5px;">0.00</div>
+                </div>
+                <div class="card" style="text-align: center; border-color: var(--primary);" onclick="buyCoins(7000, 50)">
+                    <div style="font-size: 24px;">💎</div>
+                    <div style="font-weight: 900;">7000 كوينز</div>
+                    <div class="text-gold" style="font-size: 12px; margin-top: 5px;">0.00</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ADMIN DASHBOARD SCREEN -->
+        <div id="screen-admin" class="screen">
+            <h2 class="text-neon">لوحة الإدارة</h2>
+            <div class="card" style="background: var(--danger); border-color: white;">
+                <h3>نظام التحكم الكامل</h3>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px;">
+                    <div class="card" style="margin-bottom: 0; padding: 10px; background: rgba(0,0,0,0.3);">
+                        <div style="font-size: 16px; font-weight: 900;">1.2k</div>
+                        <div style="font-size: 9px;">المستخدمين</div>
+                    </div>
+                    <div class="card" style="margin-bottom: 0; padding: 10px; background: rgba(0,0,0,0.3);">
+                        <div style="font-size: 16px; font-weight: 900;">85</div>
+                        <div style="font-size: 9px;">طلبات السحب</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="mt-20">
+                <button class="neon-btn btn-sm" onclick="adminManage('users')">إدارة المستخدمين</button>
+                <button class="neon-btn btn-sm" onclick="adminManage('withdrawals')">طلبات السحب</button>
+                <button class="neon-btn btn-sm" onclick="adminManage('store')">إدارة المتجر</button>
+            </div>
+
+            <div id="admin-content" class="mt-20">
+                <!-- Admin specific content injected -->
+            </div>
+        </div>
+
+        <!-- AGENCY SCREEN -->
+        <div id="screen-agency" class="screen">
+            <h2 class="text-neon">الوكالة</h2>
+            <div id="no-agency-view">
+                <div class="card" style="text-align: center;">
+                    <div style="font-size: 50px;">🏢</div>
+                    <h3>افتح وكالتك الخاصة</h3>
+                    <p style="font-size: 12px; color: var(--text-dim); margin-bottom: 20px;">كن وكيلاً رسمياً واربح عمولات من الشحن ودعوة الأعضاء.</p>
+                    <div style="display: grid; gap: 10px;">
+                        <button class="neon-btn" style="border-color: #cd7f32; color: #cd7f32;" onclick="setupAgency('Bronze')">خطة Bronze (50$)</button>
+                        <button class="neon-btn" style="border-color: #c0c0c0; color: #c0c0c0;" onclick="setupAgency('Silver')">خطة Silver (150$)</button>
+                        <button class="neon-btn" style="border-color: #ffd700; color: #ffd700;" onclick="setupAgency('Gold')">خطة Gold (300$)</button>
+                    </div>
+                </div>
+            </div>
+
+            <div id="agency-dashboard" style="display: none;">
+                <div class="card" style="background: linear-gradient(135deg, var(--bg-card), #1a0b2e);">
+                    <div class="flex-between">
+                        <h3 id="agency-name-display">Wolf Agency</h3>
+                        <span id="agency-plan-badge" class="badge badge-vip">Gold Plan</span>
+                    </div>
+                    <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 15px; text-align: center;">
+                        <div class="card" style="padding: 10px; margin-bottom: 0;">
+                            <div id="agency-members" style="font-size: 18px; font-weight: 900;" class="text-neon">0</div>
+                            <div style="font-size: 9px; color: var(--text-dim);">الأعضاء</div>
+                        </div>
+                        <div class="card" style="padding: 10px; margin-bottom: 0;">
+                            <div id="agency-sales" style="font-size: 18px; font-weight: 900;" class="text-gold">0</div>
+                            <div style="font-size: 9px; color: var(--text-dim);">المبيعات</div>
+                        </div>
+                        <div class="card" style="padding: 10px; margin-bottom: 0;">
+                            <div id="agency-commission" style="font-size: 18px; font-weight: 900;" class="text-neon">0%</div>
+                            <div style="font-size: 9px; color: var(--text-dim);">العمولة</div>
+                        </div>
+                    </div>
+                </div>
+
+                <h3 class="text-neon mt-20">غرفة الصوت (20 مقعداً)</h3>
+                <div class="card" style="padding: 15px; background: #000; border-color: var(--neon-blue);">
+                    <div id="audio-room-grid" style="display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px;">
+                        <!-- 20 seats -->
+                    </div>
+                    <div style="margin-top: 15px; text-align: center; font-size: 11px; color: var(--text-dim);">
+                        👑 المسؤول يتحكم في فتح وقفل المايكات
+                    </div>
+                </div>
+
+                <div class="card mt-20">
+                    <h3>صلاحيات الوكيل</h3>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                        <button class="neon-btn btn-sm" onclick="showNotification('تم فتح واجهة الشحن')">شحن للأعضاء</button>
+                        <button class="neon-btn btn-sm" onclick="showNotification('تم إرسال دعوة وكيل')">دعوة وكيل</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bottom Navigation Bar -->
+    <nav class="bottom-nav">
+        <div class="nav-item active" onclick="showScreen('home', this)">
+            <i>🏠</i>
+            <span>الرئيسية</span>
+        </div>
+        <div class="nav-item" onclick="showScreen('store', this)">
+            <i>🛒</i>
+            <span>المتجر</span>
+        </div>
+        <div class="nav-item" onclick="showScreen('create', this)">
+            <div class="nav-create"><i>➕</i></div>
+            <span>صمم</span>
+        </div>
+        <div class="nav-item" onclick="showScreen('moments', this)">
+            <i>✨</i>
+            <span>اللحظات</span>
+        </div>
+        <div class="nav-item" onclick="showScreen('profile', this)">
+            <i>👤</i>
+            <span>بروفيلي</span>
+        </div>
+    </nav>
+</div>
+
+<!-- HIDDEN UPLOADS -->
+<input type="file" id="upload-user-photo" accept="image/*" style="display:none" onchange="handleFileSelect(event, 'user')">
+<input type="file" id="upload-frame-photo" accept="image/*" style="display:none" onchange="handleFileSelect(event, 'frame')">
+
+<script>
+    // XSS Sanitization (Basic)
+    function sanitize(str) {
+        const div = document.createElement('div');
+        div.innerText = str;
+        return div.innerHTML;
+    }
+
+    // Navigation Logic
+    function showScreen(screenId, navEl) {
+        document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+        const target = document.getElementById('screen-' + screenId);
+        if(target) target.classList.add('active');
+
+        if(navEl) {
+            document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+            navEl.classList.add('active');
+        }
+        document.activeElement.blur();
+    }
+
+    // App Initialization
+    window.addEventListener('load', () => {
+        setTimeout(() => {
+            document.getElementById('loader').style.opacity = '0';
+            setTimeout(() => {
+                document.getElementById('loader').style.display = 'none';
+            }, 500);
+        }, 1500);
+    });
+
+    // Upload triggers
+    function triggerUpload(type) {
+        document.getElementById('upload-' + type).click();
+    }
+
+    // Frame Maker Engine (Canvas)
+    const canvas = document.getElementById('main-canvas');
+    const ctx = canvas.getContext('2d');
+    let userImg = null, frameImg = null, frameText = "";
+    canvas.width = 1000; canvas.height = 1000;
+
+    function renderCanvas() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        if (userImg) ctx.drawImage(userImg, 0, 0, canvas.width, canvas.height);
+        else { ctx.fillStyle = "#111"; ctx.fillRect(0, 0, canvas.width, canvas.height); }
+        if (frameImg) ctx.drawImage(frameImg, 0, 0, canvas.width, canvas.height);
+        if (frameText) {
+            const color = document.getElementById('text-color').value;
+            const font = document.getElementById('font-family').value;
+            ctx.fillStyle = color;
+            ctx.font = "bold 60px " + font;
+            ctx.textAlign = "center";
+            ctx.shadowColor = color; ctx.shadowBlur = 15;
+            ctx.fillText(frameText, canvas.width / 2, canvas.height - 120);
+            ctx.shadowBlur = 0;
+        }
+    }
+
+    function applyText() {
+        frameText = sanitize(document.getElementById('frame-text-input').value);
+        renderCanvas();
+        showNotification("✅ تم تطبيق النص");
+    }
+
+    function handleFileSelect(event, target) {
+        const file = event.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (e) => {
+            const img = new Image();
+            img.onload = () => {
+                if (target === 'user') userImg = img; else frameImg = img;
+                renderCanvas();
+                document.getElementById('canvas-placeholder').style.display = 'none';
+                showNotification("✅ تم تحميل الصورة");
+            };
+            img.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+    }
+
+    function saveFrame() {
+        const dataUrl = canvas.toDataURL("image/png");
+        const link = document.createElement('a');
+        link.download = "wolf-frame-" + Date.now() + ".png";
+        link.href = dataUrl; link.click();
+        showNotification("💾 تم حفظ الإطار بنجاح");
+    }
+
+    // App State
+    const appState = {
+        isLoggedIn: false,
+        user: {
+            id: localStorage.getItem('wolf_user_id') || generateSmartID(),
+            name: localStorage.getItem('wolf_user_name') || "Wolf Guest",
+            coins: parseInt(localStorage.getItem('wolf_user_coins')) || 0,
+            vip: false, level: 1, hasAgency: false, agencyPlan: ""
+        }
+    };
+
+    function generateSmartID() {
+        let id = Math.floor(10000000 + Math.random() * 90000000).toString();
+        localStorage.setItem('wolf_user_id', id); return id;
+    }
+
+    function handleAuth() {
+        if (!appState.isLoggedIn) {
+            const name = prompt("أدخل اسمك المستعار:");
+            if (name) {
+                appState.user.name = sanitize(name);
+                appState.isLoggedIn = true;
+                localStorage.setItem('wolf_user_name', appState.user.name);
+                updateUI();
+                showNotification("🎉 مرحباً بك يا " + appState.user.name);
+            }
+        }
+    }
+
+    function updateUI() {
+        document.getElementById('user-coins').innerText = appState.user.coins.toLocaleString();
+        document.getElementById('top-username').innerText = appState.user.name;
+        document.getElementById('top-id').innerText = "ID: " + appState.user.id;
+
+        if(document.getElementById('profile-name')) {
+            document.getElementById('profile-name').innerText = appState.user.name;
+            document.getElementById('profile-id-display').innerText = "ID: " + appState.user.id;
+            document.getElementById('profile-coins').innerText = appState.user.coins.toLocaleString();
+            document.getElementById('profile-level').innerText = appState.user.level;
+        }
+        if(document.getElementById('wallet-coins-val')) {
+            document.getElementById('wallet-coins-val').innerText = appState.user.coins.toLocaleString() + " 🪙";
+            document.getElementById('dollar-val').innerText = "$" + (appState.user.coins / 100).toFixed(2);
+        }
+        if(document.getElementById('settings-id-val')) {
+            document.getElementById('settings-id-val').innerText = appState.user.id;
+        }
+        localStorage.setItem('wolf_user_coins', appState.user.coins);
+    }
+
+    function changeID() {
+        const newID = prompt("أدخل الـ ID الجديد (8 أرقام):");
+        if (newID && newID.length === 8 && !isNaN(newID)) {
+            appState.user.id = newID;
+            localStorage.setItem('wolf_user_id', newID);
+            updateUI();
+            showNotification("✅ تم تغيير الـ ID بنجاح");
+        } else alert("يرجى إدخال ID صحيح مكون من 8 أرقام");
+    }
+
+    function logout() {
+        if(confirm("هل أنت متأكد من تسجيل الخروج؟")) { localStorage.clear(); location.reload(); }
+    }
+
+    function showNotification(msg) {
+        const notif = document.createElement('div');
+        notif.style.cssText = "position: fixed; top: 20px; left: 50%; transform: translateX(-50%); background: var(--primary); color: white; padding: 12px 24px; border-radius: 50px; z-index: 10001; font-weight: 700; box-shadow: 0 5px 15px var(--primary-glow); animation: fadeIn 0.3s forwards;";
+        notif.innerText = msg;
+        document.body.appendChild(notif);
+        setTimeout(() => { notif.style.opacity = '0'; setTimeout(() => notif.remove(), 300); }, 3000);
+    }
+
+    // Store Logic
+    const storeItems = [
+        { id: 1, name: "إطار النار الملكي", price: 500, category: "Neon", img: "🔥" },
+        { id: 2, name: "نيون بلو VIP", price: 1200, category: "VIP", img: "💎" },
+        { id: 3, name: "أنمي جيرل", price: 800, category: "Anime", img: "🌸" },
+        { id: 4, name: "جيمنج برو", price: 1500, category: "Gaming", img: "🎮" },
+        { id: 5, name: "الحب الأبدي", price: 300, category: "Love", img: "❤️" },
+        { id: 6, name: "الفضاء العميق", price: 2000, category: "Neon", img: "🌌" }
+    ];
+
+    function renderStore(filter = 'all') {
+        const grid = document.getElementById('store-grid');
+        if(!grid) return; grid.innerHTML = "";
+        const filtered = filter === 'all' ? storeItems : storeItems.filter(i => i.category === filter);
+        filtered.forEach(item => {
+            const el = document.createElement('div'); el.className = "card"; el.style.textAlign = "center";
+            el.innerHTML = '<div style="font-size: 40px; margin-bottom: 10px;">' + item.img + '</div>' +
+                           '<div style="font-size: 12px; font-weight: 700;">' + item.name + '</div>' +
+                           '<div class="text-gold" style="font-size: 11px;">' + item.price + ' 🪙</div>' +
+                           '<button class="neon-btn btn-sm mt-10" onclick="buyItem(' + item.id + ')">شراء</button>';
+            grid.appendChild(el);
+        });
+    }
+
+    function filterStore(cat) { renderStore(cat); }
+
+    function buyItem(id) {
+        const item = storeItems.find(i => i.id === id);
+        if (appState.user.coins >= item.price) {
+            appState.user.coins -= item.price; addTransaction("شراء " + item.name, -item.price);
+            updateUI(); showNotification("✅ تم شراء " + item.name);
+        } else showNotification("❌ رصيدك غير كافٍ");
+    }
+
+    function buyCoins(amount, cost) {
+        if(confirm("هل تريد شحن " + amount + " كوينز مقابل $" + cost + "؟")) {
+            appState.user.coins += amount; addTransaction("شحن رصيد (+" + amount + ")", amount);
+            updateUI(); showNotification("✅ تم شحن " + amount + " كوينز");
+        }
+    }
+
+    // Financial Logic
+    const transactions = [];
+    function addTransaction(title, amount) {
+        transactions.unshift({ title, amount, date: new Date().toLocaleString() });
+        renderTransactions();
+    }
+
+    function renderTransactions() {
+        const container = document.getElementById('transaction-history');
+        if(!container) return;
+        container.innerHTML = transactions.map(t => '<div class="card" style="padding: 10px; font-size: 13px;"><div class="flex-between"><span>' + t.title + '</span><span style="color: ' + (t.amount > 0 ? 'var(--success)' : 'var(--danger)') + ';">' + (t.amount > 0 ? '+' : '') + t.amount + ' 🪙</span></div><div style="font-size: 10px; color: var(--text-dim);">' + t.date + '</div></div>').join('') || '<p style="text-align:center; color:var(--text-dim);">لا توجد عمليات بعد</p>';
+    }
+
+    function processWithdraw() {
+        const amount = parseInt(document.getElementById('withdraw-amount').value);
+        if (!amount || amount < 1000) { alert("الحد الأدنى للسحب هو 1000 كوينز"); return; }
+        if (appState.user.coins >= amount) {
+            appState.user.coins -= amount; addTransaction("طلب سحب أرباح", -amount);
+            updateUI(); showNotification("✅ تم إرسال طلب السحب بنجاح");
+            showScreen('wallet');
+        } else showNotification("❌ رصيدك غير كافٍ للسحب");
+    }
+
+    function updateWithdrawPreview(val) {
+        const coins = parseInt(val) || 0;
+        const dollars = (coins / 100).toFixed(2);
+        const prev = document.getElementById('withdraw-preview-val');
+        if(prev) prev.innerText = "$" + dollars;
+    }
+
+    // Agency Logic
+    function setupAgency(plan) {
+        if(confirm("هل تريد فتح وكالة بخطة " + plan + "؟")) {
+            appState.user.hasAgency = true; appState.user.agencyPlan = plan;
+            document.getElementById('no-agency-view').style.display = 'none';
+            document.getElementById('agency-dashboard').style.display = 'block';
+            document.getElementById('agency-plan-badge').innerText = plan + " Plan";
+            // Automatic updates simulation
+            document.getElementById('agency-members').innerText = Math.floor(Math.random() * 50) + 10;
+            document.getElementById('agency-sales').innerText = (Math.random() * 100).toFixed(1) + "k";
+            document.getElementById('agency-commission').innerText = (plan === 'Gold' ? '15%' : plan === 'Silver' ? '10%' : '5%');
+            renderAudioRoom();
+            showNotification("🏢 تم تفعيل وكالة " + plan + " بنجاح");
+        }
+    }
+
+    function renderAudioRoom() {
+        const grid = document.getElementById('audio-room-grid');
+        if(!grid) return; grid.innerHTML = "";
+        for(let i=1; i<=20; i++) {
+            const seat = document.createElement('div');
+            const isLocked = [3, 7, 12, 18].includes(i);
+            seat.style.cssText = "aspect-ratio: 1; background: " + (isLocked ? '#222' : 'rgba(0,242,255,0.1)') + "; border: 1px solid " + (isLocked ? '#444' : 'var(--neon-blue)') + "; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; color: " + (isLocked ? '#666' : 'var(--neon-blue)') + "; position: relative;";
+            seat.innerHTML = isLocked ? '🔒' : i;
+            if(!isLocked && i === 1) { seat.innerHTML = '👑'; seat.style.borderColor = 'var(--gold)'; seat.style.color = 'var(--gold)'; }
+            grid.appendChild(seat);
+        }
+    }
+
+    // Moments Logic
+    const moments = [
+        { id: 1, user: "الملك أحمد", time: "منذ 5 دقائق", likes: 125, comments: 48, img: "https://via.placeholder.com/400x400/1a0b2e/bc13fe?text=Frame+Art+1" },
+        { id: 2, user: "وولف كوين", time: "منذ ساعة", likes: 89, comments: 12, img: "https://via.placeholder.com/400x400/2a0a4a/00f2ff?text=Frame+Art+2" }
+    ];
+
+    function renderMoments() {
+        const container = document.getElementById('moments-list');
+        if(!container) return;
+        container.innerHTML = moments.map(m => '<div class="card"><div class="flex-between"><div style="display: flex; align-items: center; gap: 8px;"><div style="width: 40px; height: 40px; border-radius: 50%; background: var(--primary); display: flex; align-items: center; justify-content: center;">🐺</div><div><div style="font-size: 13px; font-weight: 700;">' + sanitize(m.user) + '</div><div style="font-size: 10px; color: var(--text-dim);">' + m.time + '</div></div></div><div class="badge badge-vip">VIP 👑</div></div><div style="margin: 15px 0; border-radius: 12px; overflow: hidden;"><img src="' + m.img + '" style="width: 100%;"></div><div class="flex-between"><div style="display: flex; gap: 15px; font-size: 13px;"><span onclick="likeMoment(' + m.id + ')" style="cursor:pointer">❤️ ' + m.likes + '</span><span style="cursor:pointer">💬 ' + m.comments + '</span></div><button class="neon-btn" style="padding: 2px 10px; font-size: 11px;">مشاركة</button></div></div>').join('');
+    }
+
+    function addMoment() {
+        const text = prompt("اكتب شيئاً للحظاتك:");
+        if (text) {
+            moments.unshift({ id: Date.now(), user: appState.user.name, time: "الآن", likes: 0, comments: 0, img: "https://via.placeholder.com/400x400/160b2b/bc13fe?text=" + encodeURIComponent(text) });
+            renderMoments(); showNotification("✨ تم نشر لحظتك بنجاح");
+        }
+    }
+
+    function likeMoment(id) {
+        const m = moments.find(x => x.id === id);
+        if(m) { m.likes++; renderMoments(); showNotification("❤️ شكراً لإعجابك!"); }
+    }
+
+    // AI Stylish Generator
+    const styleMaps = [ (t) => "༺" + t + "༻", (t) => "『" + t + "』", (t) => "(★) " + t + " (★)", (t) => "亗 " + t + " 亗" ];
+    function generateAIStyles() {
+        const input = sanitize(document.getElementById('ai-input').value.trim());
+        if (!input) return; if (appState.user.coins < 50) { showNotification("❌ رصيدك غير كافٍ"); return; }
+        appState.user.coins -= 50; addTransaction("توليد زخارف AI", -50); updateUI();
+        const results = document.getElementById('ai-results');
+        results.innerHTML = "<h3>النتائج المقترحة ✨</h3>";
+        styleMaps.forEach(map => {
+            const styled = map(input);
+            const row = document.createElement('div'); row.className = "card"; row.style.cssText = "padding: 12px; display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;";
+            row.innerHTML = '<div style="font-size: 16px; font-weight: 700;" class="text-neon">' + styled + '</div><button class="neon-btn btn-sm" onclick="copyText(\'' + styled + '\')">نسخ</button>';
+            results.appendChild(row);
+        });
+        showNotification("✨ تم توليد الزخارف بنجاح");
+    }
+
+    function copyText(txt) { navigator.clipboard.writeText(txt).then(() => showNotification("📋 تم النسخ بنجاح")); }
+
+    // Admin Logic
+    function adminManage(type) {
+        const content = document.getElementById('admin-content');
+        if(!content) return;
+        if (type === 'withdrawals') {
+            content.innerHTML = '<h3>طلبات السحب المعلقة</h3><div class="card"><div class="flex-between"><div><div style="font-weight:700;">ID: 88291746</div><div style="font-size:11px;">المبلغ: 0.00 (5000 🪙)</div></div><div style="display:flex; gap:5px;"><button class="neon-btn btn-sm" style="border-color:var(--success); color:var(--success);" onclick="showNotification(\'✅ تم قبول الطلب\')">قبول</button><button class="neon-btn btn-sm" style="border-color:var(--danger); color:var(--danger);" onclick="showNotification(\'❌ تم رفض الطلب\')">رفض</button></div></div></div>';
+        } else if (type === 'users') {
+            content.innerHTML = '<h3>إحصائيات المستخدمين</h3><div class="card"><p style="font-size:13px;">إجمالي الكوينز: <span class="text-gold">1,450,000 🪙</span></p><p style="font-size:13px;">المستخدمين النشطين: <span class="text-neon">450</span></p></div>';
+        } else content.innerHTML = '<p style="text-align:center; color:var(--text-dim);">قريباً...</p>';
+    }
+
+    // Real-time Simulation
+    function simulateIncomingCoins() {
+        const amount = Math.floor(Math.random() * 500) + 50;
+        setTimeout(() => {
+            appState.user.coins += amount; updateUI();
+            showNotification("💰 وصلك تحويل جديد: +" + amount + " كوينز!");
+            addTransaction("تحويل وارد (Realtime)", amount); simulateIncomingCoins();
+        }, Math.random() * 60000 + 30000);
+    }
+
+    // Start App
+    updateUI(); renderStore(); renderTransactions(); renderMoments(); simulateIncomingCoins();
+    if (!localStorage.getItem('wolf_user_name')) setTimeout(handleAuth, 2500); else appState.isLoggedIn = true;
+</script>
+</body>
+</html>
